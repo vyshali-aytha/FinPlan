@@ -1,56 +1,110 @@
-# Welcome to your Expo app 👋
+# FinPlan
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**Your Personal Financial Planning Companion**
 
-## Get started
+FinPlan is a personal finance application designed to help users calculate investments, plan financial goals, estimate future expenses, and analyse investment portfolios — all in one place.
 
-1. Install dependencies
+## Features
 
-   ```bash
-   npm install
-   ```
+### Financial Calculators
+- Simple Interest Calculator
+- Compound Interest Calculator
+- SIP and Lumpsum Calculator
+- Fixed Deposit (FD) and Recurring Deposit (RD) Calculator
+- EMI and Loan Calculator
+- CAGR and XIRR Calculator
+- Inflation Calculator
 
-2. Start the app
+### Financial Goal Planning
+- Purpose / Wish Planning
+- Retirement Planning
+- Savings Goals
 
-   ```bash
-   npx expo start
-   ```
+### Investment Planning
+- Portfolio Generation
+- Portfolio Breakdown
+- Investment Schedule
 
-In the output, you'll find options to open the app in a
+### Additional Features
+- Financial overview dashboard
+- Obligations tracking
+- Calculation history
+- Local data storage
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Tech Stack
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+| Technology | Purpose |
+|---|---|
+| React Native | Mobile application development |
+| Expo | Development and build tooling |
+| Expo Router | Navigation and routing |
+| JavaScript | Application logic |
+| SQLite | Local data persistence (planned) |
 
-## Get a fresh project
+## Design
 
-When you're ready, run:
+- Dark navy and teal colour theme
+- Bottom tab navigation
+- Responsive mobile interface
+- Simple and intuitive user experience
 
-```bash
-npm run reset-project
+## Project Structure
+
+```text
+FinPlan/
+├── assets/
+├── src/
+│   ├── app/
+│   ├── components/
+│   ├── constants/
+│   ├── hooks/
+│   └── database/
+├── app.json
+├── package.json
+└── README.md
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Getting Started
 
-### Other setup steps
+### Prerequisites
+- Node.js and npm
+- Expo development environment
+- VS Code
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+### Installation
 
-## Learn more
+Clone the repository:
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+git clone https://github.com/YOUR_USERNAME/FinPlan.git
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Navigate to the project directory:
 
-## Join the community
+```bash
+cd FinPlan
+```
 
-Join our community of developers creating universal apps.
+Install dependencies:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+npm install
+```
+
+Start the development server:
+
+```bash
+npx expo start
+```
+
+## Development Status
+
+FinPlan is currently under development. Features are being implemented incrementally, with a focus on accurate financial calculations, usability, and local data storage.
+
+## Privacy
+
+FinPlan is designed to work independently on each device. Financial information is intended to be stored locally, without requiring user accounts or cloud synchronisation.
+
+---
+
+**FinPlan — Plan Today. Secure Tomorrow.**
