@@ -1,0 +1,6 @@
+import { StyleSheet, Text, View } from 'react-native';
+import Screen from '../../components/Screen';
+import SectionTitle from '../../components/SectionTitle';
+import { COLORS } from '../../constants/colors';
+export default function GoalsScreen() { return <Screen><SectionTitle title="Goals" subtitle="Plan for the things that matter to you." /><View style={styles.card}><Text style={styles.icon}>◎</Text><Text style={styles.title}>Purpose / Wish Planning</Text><Text style={styles.copy}>Add a goal, enter its current estimated cost, inflation assumption and target year. FinPlan will project its future cost.</Text></View><View style={styles.card}><Text style={styles.icon}>✦</Text><Text style={styles.title}>Retirement & Savings Goals</Text><Text style={styles.copy}>Retirement planning and goal-funding calculations will be added in the next development phase.</Text></View></Screen>; }
+const styles = StyleSheet.create({ card: { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, borderRadius: 16, padding: 18, marginBottom: 13 }, icon: { color: COLORS.primary, fontSize: 25, marginBottom: 10 }, title: { color: COLORS.text, fontSize: 16, fontWeight: '700' }, copy: { color: COLORS.textSecondary, fontSize: 13, lineHeight: 20, marginTop: 7 } });
