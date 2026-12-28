@@ -97,7 +97,7 @@ export default function HomeScreen() {
   ];
 
   return (
-    <Screen contentStyle={styles.tabContent}>
+    <Screen safeAreaTop safeAreaBottom={false} contentStyle={styles.tabContent}>
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <Text style={styles.brand}>FinPlan</Text>
@@ -212,7 +212,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   tabContent: {
-    paddingBottom: 96,
+    paddingBottom: 24,
   },
   header: {
     flexDirection: 'row',

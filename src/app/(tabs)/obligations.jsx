@@ -168,7 +168,7 @@ export default function ObligationsScreen() {
   const sections = getObligationSections(obligations);
 
   return (
-    <Screen contentStyle={styles.tabContent}>
+    <Screen safeAreaTop safeAreaBottom={false} contentStyle={styles.tabContent}>
       <SectionTitle
         title="Obligations"
         subtitle="Manage recurring payments and financial commitments."
@@ -332,7 +332,7 @@ function ObligationCard({
 
 const styles = StyleSheet.create({
   tabContent: {
-    paddingBottom: 96,
+    paddingBottom: 24,
   },
   emptyState: {
     backgroundColor: COLORS.surface,

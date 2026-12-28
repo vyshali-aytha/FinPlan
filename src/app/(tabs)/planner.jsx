@@ -32,7 +32,7 @@ export default function PlannerScreen() {
   const router = useRouter();
 
   return (
-    <Screen contentStyle={styles.tabContent}>
+    <Screen safeAreaTop safeAreaBottom={false} contentStyle={styles.tabContent}>
       <SectionTitle
         title="Investments"
         subtitle="Plan and review your investment portfolio separately from calculators."
@@ -58,7 +58,7 @@ export default function PlannerScreen() {
 
 const styles = StyleSheet.create({
   tabContent: {
-    paddingBottom: 96,
+    paddingBottom: 24,
   },
   card: {
     backgroundColor: COLORS.surface,

@@ -89,7 +89,7 @@ export default function CalculatorsScreen() {
   const router = useRouter();
 
   return (
-    <Screen contentStyle={styles.tabContent}>
+    <Screen safeAreaTop safeAreaBottom={false} contentStyle={styles.tabContent}>
       <SectionTitle
         title="Calculators"
         subtitle="Choose a category and open the calculator directly."
@@ -124,7 +124,7 @@ export default function CalculatorsScreen() {
 
 const styles = StyleSheet.create({
   tabContent: {
-    paddingBottom: 96,
+    paddingBottom: 24,
   },
   category: {
     marginBottom: 20,
