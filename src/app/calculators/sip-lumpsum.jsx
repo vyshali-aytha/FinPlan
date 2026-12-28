@@ -8,6 +8,7 @@ import ResultCard from '../../components/calculator/ResultCard';
 import SegmentedControl from '../../components/calculator/SegmentedControl';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
+import { useCalculationHistory } from '../../hooks/use-calculation-history';
 
 const {
   calculateSip,
@@ -16,6 +17,7 @@ const {
 } = require('../../utils/financial-calculators');
 
 export default function SipLumpsumScreen() {
+  const saveCalculation = useCalculationHistory();
   const [mode, setMode] = useState('sip');
   const [monthlyInvestment, setMonthlyInvestment] = useState('');
   const [initialInvestment, setInitialInvestment] = useState('');
@@ -30,26 +32,38 @@ export default function SipLumpsumScreen() {
     setResult(null);
   };
 
-  const calculate = () => {
+  const calculate = async () => {
     try {
       if (mode === 'sip') {
-        setResult(
-          calculateSip({
-            monthlyInvestment,
-            annualReturn,
-            timePeriod,
-            timeUnit,
-          })
-        );
+        const inputs = {
+          monthlyInvestment,
+          annualReturn,
+          timePeriod,
+          timeUnit,
+        };
+        const calculation = calculateSip(inputs);
+        setResult(calculation);
+        await saveCalculation({
+          calculatorType: 'SIP & Lumpsum',
+          mode: 'SIP',
+          inputs,
+          result: calculation,
+        });
       } else {
-        setResult(
-          calculateLumpsum({
-            principal: initialInvestment,
-            annualReturn,
-            timePeriod,
-            timeUnit,
-          })
-        );
+        const inputs = {
+          principal: initialInvestment,
+          annualReturn,
+          timePeriod,
+          timeUnit,
+        };
+        const calculation = calculateLumpsum(inputs);
+        setResult(calculation);
+        await saveCalculation({
+          calculatorType: 'SIP & Lumpsum',
+          mode: 'Lumpsum',
+          inputs,
+          result: calculation,
+        });
       }
     } catch (error) {
       setResult(null);

@@ -65,7 +65,7 @@ export default function SavingsGoalsScreen() {
     setEditingId(null);
   };
 
-  const saveGoal = () => {
+  const saveGoal = async () => {
     try {
       const trimmedName = goalName.trim();
       if (!trimmedName) throw new Error('Enter a goal name.');
@@ -87,9 +87,9 @@ export default function SavingsGoalsScreen() {
       };
 
       if (editingId) {
-        updateSavingsGoal({ ...goal, id: editingId });
+        await updateSavingsGoal({ ...goal, id: editingId });
       } else {
-        addSavingsGoal(goal);
+        await addSavingsGoal(goal);
       }
       reset();
     } catch (error) {
@@ -122,7 +122,7 @@ export default function SavingsGoalsScreen() {
     );
   };
 
-  const updateSaved = (goal) => {
+  const updateSaved = async (goal) => {
     try {
       const saved = parseNumber(
         savedDrafts[goal.id] ?? goal.currentSaved,
@@ -135,7 +135,7 @@ export default function SavingsGoalsScreen() {
         targetDate: goal.targetDate,
         currentDate: today,
       });
-      updateSavingsGoalAmount(goal.id, calculation.currentSaved);
+      await updateSavingsGoalAmount(goal.id, calculation.currentSaved);
       setSavedDrafts((drafts) => ({
         ...drafts,
         [goal.id]: '',

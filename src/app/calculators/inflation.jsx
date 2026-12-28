@@ -7,6 +7,7 @@ import CalculatorNote from '../../components/calculator/CalculatorNote';
 import ResultCard from '../../components/calculator/ResultCard';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
+import { useCalculationHistory } from '../../hooks/use-calculation-history';
 
 const {
   calculateInflation,
@@ -14,14 +15,23 @@ const {
 } = require('../../utils/financial-calculators');
 
 export default function InflationScreen() {
+  const saveCalculation = useCalculationHistory();
   const [currentCost, setCurrentCost] = useState('');
   const [annualRate, setAnnualRate] = useState('');
   const [years, setYears] = useState('');
   const [result, setResult] = useState(null);
 
-  const calculate = () => {
+  const calculate = async () => {
     try {
-      setResult(calculateInflation({ currentCost, annualRate, years }));
+      const inputs = { currentCost, annualRate, years };
+      const calculation = calculateInflation(inputs);
+      setResult(calculation);
+      await saveCalculation({
+        calculatorType: 'Inflation',
+        mode: 'Inflation',
+        inputs,
+        result: calculation,
+      });
     } catch (error) {
       setResult(null);
       Alert.alert('Check inputs', error.message);

@@ -1,7 +1,11 @@
 import { COLORS } from '@/constants/colors';
 import { PlanningProvider } from '@/context/PlanningContext';
+import { DATABASE_NAME } from '@/database/connection';
+import { initializeDatabase } from '@/database/init';
 import { Stack } from 'expo-router';
+import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
+import { Alert } from 'react-native';
 
 const calculatorScreenOptions = {
   headerShown: true,
@@ -11,8 +15,14 @@ const calculatorScreenOptions = {
 
 export default function RootLayout() {
   return (
-    <PlanningProvider>
-      <StatusBar style="light" />
+    <SQLiteProvider
+      databaseName={DATABASE_NAME}
+      onInit={initializeDatabase}
+      onError={(error) =>
+        Alert.alert('Database initialization error', error.message)
+      }>
+      <PlanningProvider>
+        <StatusBar style="light" />
 
       <Stack
         screenOptions={{
@@ -76,7 +86,16 @@ export default function RootLayout() {
           name="investments/investment-schedule"
           options={{ ...calculatorScreenOptions, title: 'Investment Schedule' }}
         />
+        <Stack.Screen
+          name="settings"
+          options={{ ...calculatorScreenOptions, title: 'Data Management' }}
+        />
+        <Stack.Screen
+          name="history"
+          options={{ ...calculatorScreenOptions, title: 'Calculation History' }}
+        />
       </Stack>
-    </PlanningProvider>
+      </PlanningProvider>
+    </SQLiteProvider>
   );
 }

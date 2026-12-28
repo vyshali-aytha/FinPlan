@@ -1,23 +1,15 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import FeatureCard from '../../components/FeatureCard';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
+import { usePlanning } from '../../context/PlanningContext';
 import { COLORS } from '../../constants/colors';
 
-const formatCurrency = (value) => `₹${value.toLocaleString('en-IN')}`;
-
-const overview = [
-  { label: 'Total investments', value: formatCurrency(0) },
-  { label: 'Total savings', value: formatCurrency(0) },
-  { label: 'Active financial goals', value: '0' },
-];
-
-const planSummary = [
-  { label: 'Active goals', value: '0' },
-  { label: 'Upcoming payments', value: '0' },
-  { label: 'Calculations completed', value: '0' },
-];
+const { formatCurrency } = require('../../utils/financial-calculators');
+const {
+  getObligationSections,
+} = require('../../utils/obligation-utils');
 
 const exploreSections = [
   {
@@ -44,10 +36,13 @@ const exploreSections = [
     icon: '◷',
     href: '/obligations',
   },
+  {
+    title: 'Data & Settings',
+    description: 'Manage local storage and backups.',
+    icon: '⚙',
+    href: '/settings',
+  },
 ];
-
-const recentActivity = [];
-const upcomingPayments = [];
 
 function EmptyState({ icon, title, copy }) {
   return (
@@ -61,6 +56,45 @@ function EmptyState({ icon, title, copy }) {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const {
+    purposeGoals,
+    savingsGoals,
+    portfolios,
+    obligations,
+    calculationHistory,
+  } = usePlanning();
+
+  const totalInvestments = portfolios.reduce(
+    (total, portfolio) => total + (portfolio.totalInvested || 0),
+    0
+  );
+  const totalSavings = savingsGoals.reduce(
+    (total, goal) => total + goal.currentSaved,
+    0
+  );
+  const activeGoals =
+    purposeGoals.length +
+    savingsGoals.filter((goal) => !goal.completed).length;
+  const sections = getObligationSections(obligations);
+  const recentActivity = calculationHistory.slice(0, 3);
+  const upcomingPayments = sections.upcoming.slice(0, 3);
+
+  const overview = [
+    { label: 'Total investments', value: formatCurrency(totalInvestments) },
+    { label: 'Total savings', value: formatCurrency(totalSavings) },
+    { label: 'Active financial goals', value: String(activeGoals) },
+  ];
+  const planSummary = [
+    { label: 'Active goals', value: String(activeGoals) },
+    {
+      label: 'Upcoming payments',
+      value: String(sections.upcoming.length),
+    },
+    {
+      label: 'Calculations completed',
+      value: String(calculationHistory.length),
+    },
+  ];
 
   return (
     <Screen contentStyle={styles.tabContent}>
@@ -122,14 +156,26 @@ export default function HomeScreen() {
         subtitle="Your latest calculations and planning actions."
       />
       {recentActivity.length > 0 ? (
-        <View style={styles.activityList}>
-          {recentActivity.map((activity) => (
-            <View key={activity.id} style={styles.activityCard}>
-              <Text style={styles.activityTitle}>{activity.title}</Text>
-              <Text style={styles.activityCopy}>{activity.description}</Text>
-            </View>
-          ))}
-        </View>
+        <>
+          <View style={styles.activityList}>
+            {recentActivity.map((activity) => (
+              <View key={activity.id} style={styles.activityCard}>
+                <Text style={styles.activityTitle}>
+                  {activity.calculatorType}
+                </Text>
+                <Text style={styles.activityCopy}>
+                  {activity.mode || 'Calculation'} ·{' '}
+                  {new Date(activity.calculatedAt).toLocaleString()}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <Pressable
+            onPress={() => router.navigate('/history')}
+            style={styles.historyButton}>
+            <Text style={styles.historyText}>View calculation history</Text>
+          </Pressable>
+        </>
       ) : (
         <EmptyState
           icon="◌"
@@ -146,8 +192,10 @@ export default function HomeScreen() {
         <View style={styles.activityList}>
           {upcomingPayments.map((payment) => (
             <View key={payment.id} style={styles.activityCard}>
-              <Text style={styles.activityTitle}>{payment.title}</Text>
-              <Text style={styles.activityCopy}>{payment.description}</Text>
+              <Text style={styles.activityTitle}>{payment.name}</Text>
+              <Text style={styles.activityCopy}>
+                {formatCurrency(payment.amount)} · Due {payment.nextDueDate}
+              </Text>
             </View>
           ))}
         </View>
@@ -305,5 +353,18 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     textAlign: 'center',
     marginTop: 7,
+  },
+  historyButton: {
+    borderColor: COLORS.primary,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+    marginBottom: 28,
+  },
+  historyText: {
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

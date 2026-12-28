@@ -22,7 +22,7 @@ const frequencyOptions = [
 ];
 
 export default function InvestmentScheduleScreen() {
-  const { portfolios } = usePlanning();
+  const { portfolios, addSchedule } = usePlanning();
   const [selectedId, setSelectedId] = useState(portfolios[0]?.id || null);
   const [categoryId, setCategoryId] = useState('portfolio');
   const [startDate, setStartDate] = useState(
@@ -44,7 +44,7 @@ export default function InvestmentScheduleScreen() {
       ]
     : [{ label: 'Entire portfolio', value: 'portfolio' }];
 
-  const calculate = () => {
+  const calculate = async () => {
     try {
       if (!selectedPortfolio) throw new Error('Select a portfolio.');
 
@@ -67,16 +67,24 @@ export default function InvestmentScheduleScreen() {
         annualReturn = category.expectedReturn;
       }
 
-      setScheduleResult(
-        generateInvestmentSchedule({
-          monthlySip,
-          timePeriod: selectedPortfolio.durationMonths,
-          timeUnit: 'months',
-          startDate,
-          frequency,
-          annualReturn,
-        })
-      );
+      const result = generateInvestmentSchedule({
+        monthlySip,
+        timePeriod: selectedPortfolio.durationMonths,
+        timeUnit: 'months',
+        startDate,
+        frequency,
+        annualReturn,
+      });
+      setScheduleResult(result);
+      await addSchedule({
+        portfolioId: selectedPortfolio.id,
+        categoryId,
+        investmentAmount: monthlySip,
+        startDate,
+        frequency,
+        durationMonths: selectedPortfolio.durationMonths,
+        expectedReturn: annualReturn,
+      });
     } catch (error) {
       setScheduleResult(null);
       Alert.alert('Check schedule inputs', error.message);

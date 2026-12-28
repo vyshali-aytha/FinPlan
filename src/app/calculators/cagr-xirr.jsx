@@ -9,6 +9,7 @@ import SegmentedControl from '../../components/calculator/SegmentedControl';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
 import { COLORS } from '../../constants/colors';
+import { useCalculationHistory } from '../../hooks/use-calculation-history';
 
 const {
   calculateCagr,
@@ -18,6 +19,7 @@ const {
 } = require('../../utils/financial-calculators');
 
 export default function CagrXirrScreen() {
+  const saveCalculation = useCalculationHistory();
   const [mode, setMode] = useState('cagr');
   const [initialValue, setInitialValue] = useState('');
   const [finalValue, setFinalValue] = useState('');
@@ -50,19 +52,33 @@ export default function CagrXirrScreen() {
     setCashFlows((flows) => flows.filter((flow) => flow.id !== id));
   };
 
-  const calculate = () => {
+  const calculate = async () => {
     try {
       if (mode === 'cagr') {
-        setResult(
-          calculateCagr({
-            initialValue,
-            finalValue,
-            timePeriod: years,
-          })
-        );
+        const inputs = {
+          initialValue,
+          finalValue,
+          timePeriod: years,
+        };
+        const calculation = calculateCagr(inputs);
+        setResult(calculation);
+        await saveCalculation({
+          calculatorType: 'CAGR & XIRR',
+          mode: 'CAGR',
+          inputs,
+          result: calculation,
+        });
       } else {
+        const inputs = { cashFlows };
         const xirr = calculateXirr(cashFlows);
-        setResult({ xirr });
+        const calculation = { xirr };
+        setResult(calculation);
+        await saveCalculation({
+          calculatorType: 'CAGR & XIRR',
+          mode: 'XIRR',
+          inputs,
+          result: calculation,
+        });
       }
     } catch (error) {
       setResult(null);

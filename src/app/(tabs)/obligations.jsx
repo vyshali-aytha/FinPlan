@@ -1,50 +1,316 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import OptionGrid from '../../components/OptionGrid';
+import CalculatorActions from '../../components/calculator/CalculatorActions';
+import CalculatorField from '../../components/calculator/CalculatorField';
+import CalculatorFormCard from '../../components/calculator/CalculatorFormCard';
+import CalculatorNote from '../../components/calculator/CalculatorNote';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
+import { usePlanning } from '../../context/PlanningContext';
 import { COLORS } from '../../constants/colors';
 
-const features = [
-  {
-    icon: '↻',
-    title: 'Recurring Payments',
-    description:
-      'Organize rent, subscriptions, insurance and other scheduled payments.',
-  },
-  {
-    icon: 'EMI',
-    title: 'Loan EMIs',
-    description:
-      'Keep loan instalments and repayment commitments in one place.',
-  },
-  {
-    icon: 'B',
-    title: 'Bills',
-    description:
-      'Track utilities, tuition, household bills and other regular expenses.',
-  },
-  {
-    icon: '◷',
-    title: 'Other Commitments',
-    description:
-      'Record one-time and personal financial commitments that need attention.',
-  },
+const {
+  calculateNextDueDate,
+  getObligationSections,
+} = require('../../utils/obligation-utils');
+const { formatCurrency } = require('../../utils/financial-calculators');
+
+const categoryOptions = [
+  { label: 'Rent', value: 'Rent' },
+  { label: 'Loan EMI', value: 'Loan EMI' },
+  { label: 'Insurance', value: 'Insurance' },
+  { label: 'Tuition', value: 'Tuition' },
+  { label: 'Credit Card', value: 'Credit Card' },
+  { label: 'Utility Bill', value: 'Utility Bill' },
+  { label: 'Subscription', value: 'Subscription' },
+  { label: 'Other', value: 'Other' },
+];
+
+const frequencyOptions = [
+  { label: 'One-time', value: 'one-time' },
+  { label: 'Weekly', value: 'weekly' },
+  { label: 'Monthly', value: 'monthly' },
+  { label: 'Quarterly', value: 'quarterly' },
+  { label: 'Half-yearly', value: 'half-yearly' },
+  { label: 'Yearly', value: 'yearly' },
 ];
 
 export default function ObligationsScreen() {
+  const {
+    obligations,
+    addObligation,
+    updateObligation,
+    removeObligation,
+    updateObligationStatus,
+  } = usePlanning();
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState('Rent');
+  const [amount, setAmount] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  const [frequency, setFrequency] = useState('monthly');
+  const [notes, setNotes] = useState('');
+  const [editingId, setEditingId] = useState(null);
+
+  const reset = () => {
+    setName('');
+    setCategory('Rent');
+    setAmount('');
+    setDueDate('');
+    setFrequency('monthly');
+    setNotes('');
+    setEditingId(null);
+  };
+
+  const saveObligation = async () => {
+    try {
+      if (!name.trim()) throw new Error('Enter an obligation name.');
+      const numericAmount = Number(amount);
+      if (!Number.isFinite(numericAmount) || numericAmount < 0) {
+        throw new Error('Amount must be a valid non-negative number.');
+      }
+      const nextDueDate = calculateNextDueDate(dueDate, frequency);
+      const obligation = {
+        name: name.trim(),
+        category,
+        amount: numericAmount,
+        dueDate,
+        nextDueDate,
+        frequency,
+        notes: notes.trim(),
+        status: 'pending',
+      };
+
+      if (editingId) {
+        await updateObligation({ ...obligation, id: editingId });
+      } else {
+        await addObligation(obligation);
+      }
+      reset();
+    } catch (error) {
+      Alert.alert('Check obligation inputs', error.message);
+    }
+  };
+
+  const editObligation = (obligation) => {
+    setName(obligation.name);
+    setCategory(obligation.category);
+    setAmount(String(obligation.amount));
+    setDueDate(obligation.dueDate);
+    setFrequency(obligation.frequency);
+    setNotes(obligation.notes || '');
+    setEditingId(obligation.id);
+  };
+
+  const deleteObligationConfirm = (obligation) => {
+    Alert.alert(
+      'Delete obligation',
+      `Delete "${obligation.name}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await removeObligation(obligation.id);
+            } catch (error) {
+              Alert.alert('Delete failed', error.message);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const markPaid = async (obligation) => {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const nextDueDate =
+        obligation.frequency === 'one-time'
+          ? obligation.nextDueDate
+          : calculateNextDueDate(
+              obligation.nextDueDate,
+              obligation.frequency,
+              today,
+              false
+            );
+      await updateObligationStatus(obligation.id, 'paid', nextDueDate);
+    } catch (error) {
+      Alert.alert('Status update failed', error.message);
+    }
+  };
+
+  const markPending = async (obligation) => {
+    try {
+      await updateObligationStatus(
+        obligation.id,
+        'pending',
+        obligation.nextDueDate
+      );
+    } catch (error) {
+      Alert.alert('Status update failed', error.message);
+    }
+  };
+
+  const sections = getObligationSections(obligations);
+
   return (
     <Screen contentStyle={styles.tabContent}>
       <SectionTitle
         title="Obligations"
-        subtitle="Keep recurring payments and financial commitments organized."
+        subtitle="Manage recurring payments and financial commitments."
       />
-      {features.map((feature) => (
-        <View key={feature.title} style={styles.card}>
-          <Text style={styles.icon}>{feature.icon}</Text>
-          <Text style={styles.title}>{feature.title}</Text>
-          <Text style={styles.copy}>{feature.description}</Text>
+      <CalculatorNote>
+        Recurring obligations update their next due date without creating a
+        duplicate record.
+      </CalculatorNote>
+      <CalculatorFormCard>
+        <CalculatorField
+          label="Obligation name"
+          value={name}
+          onChangeText={setName}
+          placeholder="For example, Apartment rent"
+          keyboardType="default"
+        />
+        <OptionGrid
+          options={categoryOptions}
+          value={category}
+          onChange={setCategory}
+        />
+        <CalculatorField
+          label="Amount (₹)"
+          value={amount}
+          onChangeText={setAmount}
+        />
+        <CalculatorField
+          label="Due date (YYYY-MM-DD)"
+          value={dueDate}
+          onChangeText={setDueDate}
+          placeholder="2026-12-31"
+          keyboardType="numbers-and-punctuation"
+        />
+        <OptionGrid
+          options={frequencyOptions}
+          value={frequency}
+          onChange={setFrequency}
+        />
+        <CalculatorField
+          label="Notes (optional)"
+          value={notes}
+          onChangeText={setNotes}
+          placeholder="Add payment details"
+          keyboardType="default"
+          multiline
+          numberOfLines={3}
+        />
+        <CalculatorActions
+          onCalculate={saveObligation}
+          onReset={reset}
+          calculateLabel={editingId ? 'Update Obligation' : 'Add Obligation'}
+        />
+      </CalculatorFormCard>
+
+      <SectionTitle
+        title="Upcoming"
+        subtitle="Pending and next recurring payments."
+      />
+      {sections.upcoming.length === 0 ? (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyTitle}>No upcoming obligations</Text>
+          <Text style={styles.emptyCopy}>
+            Added obligations will appear here.
+          </Text>
         </View>
-      ))}
+      ) : (
+        sections.upcoming.map((obligation) => (
+          <ObligationCard
+            key={obligation.id}
+            obligation={obligation}
+            onEdit={editObligation}
+            onDelete={deleteObligationConfirm}
+            onMarkPaid={markPaid}
+            onMarkPending={markPending}
+          />
+        ))
+      )}
+
+      <SectionTitle
+        title="Overdue"
+        subtitle="Pending obligations whose due date has passed."
+      />
+      {sections.overdue.length === 0 ? (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyTitle}>No overdue obligations</Text>
+          <Text style={styles.emptyCopy}>
+            Overdue pending payments will appear here.
+          </Text>
+        </View>
+      ) : (
+        sections.overdue.map((obligation) => (
+          <ObligationCard
+            key={obligation.id}
+            obligation={obligation}
+            onEdit={editObligation}
+            onDelete={deleteObligationConfirm}
+            onMarkPaid={markPaid}
+            onMarkPending={markPending}
+          />
+        ))
+      )}
     </Screen>
+  );
+}
+
+function ObligationCard({
+  obligation,
+  onEdit,
+  onDelete,
+  onMarkPaid,
+  onMarkPending,
+}) {
+  return (
+    <View style={styles.obligationCard}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardHeading}>
+          <Text style={styles.category}>{obligation.category}</Text>
+          <Text style={styles.obligationName}>{obligation.name}</Text>
+        </View>
+        <Text style={styles.status}>{obligation.status}</Text>
+      </View>
+      <Text style={styles.amount}>{formatCurrency(obligation.amount)}</Text>
+      <Text style={styles.detail}>
+        {obligation.frequency} · Due {obligation.nextDueDate}
+      </Text>
+      {obligation.notes ? (
+        <Text style={styles.notes}>{obligation.notes}</Text>
+      ) : null}
+      <View style={styles.cardActions}>
+        <Pressable
+          onPress={() => onEdit(obligation)}
+          style={styles.actionButton}>
+          <Text style={styles.actionText}>Edit</Text>
+        </Pressable>
+        {obligation.status === 'pending' ? (
+          <Pressable
+            onPress={() => onMarkPaid(obligation)}
+            style={styles.actionButton}>
+            <Text style={styles.actionText}>Mark paid</Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={() => onMarkPending(obligation)}
+            style={styles.actionButton}>
+            <Text style={styles.actionText}>Mark pending</Text>
+          </Pressable>
+        )}
+        <Pressable
+          onPress={() => onDelete(obligation)}
+          style={styles.actionButton}>
+          <Text style={styles.removeText}>Delete</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -52,29 +318,98 @@ const styles = StyleSheet.create({
   tabContent: {
     paddingBottom: 96,
   },
-  card: {
+  emptyState: {
     backgroundColor: COLORS.surface,
-    borderWidth: 1,
     borderColor: COLORS.border,
+    borderWidth: 1,
     borderRadius: 16,
     padding: 18,
-    marginBottom: 13,
+    alignItems: 'center',
+    marginBottom: 20,
   },
-  icon: {
+  emptyTitle: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  emptyCopy: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 6,
+    textAlign: 'center',
+  },
+  obligationCard: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 17,
+    marginBottom: 12,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  cardHeading: {
+    flex: 1,
+  },
+  category: {
     color: COLORS.primary,
-    fontSize: 20,
+    fontSize: 10,
     fontWeight: '800',
-    marginBottom: 10,
   },
-  title: {
+  obligationName: {
     color: COLORS.text,
     fontSize: 16,
     fontWeight: '700',
+    marginTop: 4,
   },
-  copy: {
+  status: {
     color: COLORS.textSecondary,
-    fontSize: 13,
-    lineHeight: 20,
-    marginTop: 7,
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'capitalize',
+  },
+  amount: {
+    color: COLORS.text,
+    fontSize: 20,
+    fontWeight: '800',
+    marginTop: 10,
+  },
+  detail: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+    marginTop: 5,
+  },
+  notes: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 8,
+  },
+  cardActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
+  },
+  actionButton: {
+    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderRadius: 9,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  actionText: {
+    color: COLORS.primary,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  removeText: {
+    color: COLORS.danger,
+    fontSize: 11,
+    fontWeight: '700',
   },
 });

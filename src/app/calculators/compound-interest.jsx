@@ -8,6 +8,7 @@ import ResultCard from '../../components/calculator/ResultCard';
 import SegmentedControl from '../../components/calculator/SegmentedControl';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
+import { useCalculationHistory } from '../../hooks/use-calculation-history';
 
 const {
   calculateCompoundInterest,
@@ -15,6 +16,7 @@ const {
 } = require('../../utils/financial-calculators');
 
 export default function CompoundInterestScreen() {
+  const saveCalculation = useCalculationHistory();
   const [principal, setPrincipal] = useState('');
   const [rate, setRate] = useState('');
   const [timePeriod, setTimePeriod] = useState('');
@@ -22,17 +24,23 @@ export default function CompoundInterestScreen() {
   const [frequency, setFrequency] = useState('annually');
   const [result, setResult] = useState(null);
 
-  const calculate = () => {
+  const calculate = async () => {
     try {
-      setResult(
-        calculateCompoundInterest({
-          principal,
-          annualRate: rate,
-          timePeriod,
-          timeUnit,
-          compoundingFrequency: frequency,
-        })
-      );
+      const inputs = {
+        principal,
+        annualRate: rate,
+        timePeriod,
+        timeUnit,
+        compoundingFrequency: frequency,
+      };
+      const calculation = calculateCompoundInterest(inputs);
+      setResult(calculation);
+      await saveCalculation({
+        calculatorType: 'Compound Interest',
+        mode: frequency,
+        inputs,
+        result: calculation,
+      });
     } catch (error) {
       setResult(null);
       Alert.alert('Check inputs', error.message);

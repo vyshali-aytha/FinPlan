@@ -8,6 +8,7 @@ import ResultCard from '../../components/calculator/ResultCard';
 import SegmentedControl from '../../components/calculator/SegmentedControl';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
+import { useCalculationHistory } from '../../hooks/use-calculation-history';
 
 const {
   calculateFd,
@@ -16,6 +17,7 @@ const {
 } = require('../../utils/financial-calculators');
 
 export default function FdRdScreen() {
+  const saveCalculation = useCalculationHistory();
   const [mode, setMode] = useState('fd');
   const [deposit, setDeposit] = useState('');
   const [monthlyDeposit, setMonthlyDeposit] = useState('');
@@ -31,28 +33,40 @@ export default function FdRdScreen() {
     setResult(null);
   };
 
-  const calculate = () => {
+  const calculate = async () => {
     try {
       if (mode === 'fd') {
-        setResult(
-          calculateFd({
-            deposit,
-            annualRate: rate,
-            timePeriod,
-            timeUnit,
-            compoundingFrequency: frequency,
-          })
-        );
+        const inputs = {
+          deposit,
+          annualRate: rate,
+          timePeriod,
+          timeUnit,
+          compoundingFrequency: frequency,
+        };
+        const calculation = calculateFd(inputs);
+        setResult(calculation);
+        await saveCalculation({
+          calculatorType: 'FD & RD',
+          mode: 'Fixed Deposit',
+          inputs,
+          result: calculation,
+        });
       } else {
-        setResult(
-          calculateRd({
-            monthlyDeposit,
-            annualRate: rate,
-            timePeriod,
-            timeUnit,
-            compoundingFrequency: frequency,
-          })
-        );
+        const inputs = {
+          monthlyDeposit,
+          annualRate: rate,
+          timePeriod,
+          timeUnit,
+          compoundingFrequency: frequency,
+        };
+        const calculation = calculateRd(inputs);
+        setResult(calculation);
+        await saveCalculation({
+          calculatorType: 'FD & RD',
+          mode: 'Recurring Deposit',
+          inputs,
+          result: calculation,
+        });
       }
     } catch (error) {
       setResult(null);

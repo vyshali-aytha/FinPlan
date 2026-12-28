@@ -8,6 +8,7 @@ import ResultCard from '../../components/calculator/ResultCard';
 import SegmentedControl from '../../components/calculator/SegmentedControl';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
+import { useCalculationHistory } from '../../hooks/use-calculation-history';
 
 const {
   calculateEmi,
@@ -15,22 +16,29 @@ const {
 } = require('../../utils/financial-calculators');
 
 export default function EmiLoanScreen() {
+  const saveCalculation = useCalculationHistory();
   const [loanAmount, setLoanAmount] = useState('');
   const [annualRate, setAnnualRate] = useState('');
   const [timePeriod, setTimePeriod] = useState('');
   const [timeUnit, setTimeUnit] = useState('years');
   const [result, setResult] = useState(null);
 
-  const calculate = () => {
+  const calculate = async () => {
     try {
-      setResult(
-        calculateEmi({
-          loanAmount,
-          annualRate,
-          timePeriod,
-          timeUnit,
-        })
-      );
+      const inputs = {
+        loanAmount,
+        annualRate,
+        timePeriod,
+        timeUnit,
+      };
+      const calculation = calculateEmi(inputs);
+      setResult(calculation);
+      await saveCalculation({
+        calculatorType: 'EMI & Loan',
+        mode: 'EMI',
+        inputs,
+        result: calculation,
+      });
     } catch (error) {
       setResult(null);
       Alert.alert('Check inputs', error.message);

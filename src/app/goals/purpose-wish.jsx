@@ -70,7 +70,7 @@ export default function PurposeWishScreen() {
     return Number(years);
   };
 
-  const calculateAndSave = () => {
+  const calculateAndSave = async () => {
     try {
       const trimmedName = goalName.trim();
       if (!trimmedName) {
@@ -97,9 +97,9 @@ export default function PurposeWishScreen() {
       };
 
       if (editingId) {
-        updatePurposeGoal({ ...goal, id: editingId });
+        await updatePurposeGoal({ ...goal, id: editingId });
       } else {
-        addPurposeGoal(goal);
+        await addPurposeGoal(goal);
       }
 
       setResult(calculation);

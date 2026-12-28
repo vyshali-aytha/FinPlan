@@ -8,6 +8,7 @@ import ResultCard from '../../components/calculator/ResultCard';
 import SegmentedControl from '../../components/calculator/SegmentedControl';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
+import { useCalculationHistory } from '../../hooks/use-calculation-history';
 
 const {
   calculateSimpleInterest,
@@ -15,22 +16,29 @@ const {
 } = require('../../utils/financial-calculators');
 
 export default function SimpleInterestScreen() {
+  const saveCalculation = useCalculationHistory();
   const [principal, setPrincipal] = useState('');
   const [rate, setRate] = useState('');
   const [timePeriod, setTimePeriod] = useState('');
   const [timeUnit, setTimeUnit] = useState('years');
   const [result, setResult] = useState(null);
 
-  const calculate = () => {
+  const calculate = async () => {
     try {
-      setResult(
-        calculateSimpleInterest({
-          principal,
-          annualRate: rate,
-          timePeriod,
-          timeUnit,
-        })
-      );
+      const inputs = {
+        principal,
+        annualRate: rate,
+        timePeriod,
+        timeUnit,
+      };
+      const calculation = calculateSimpleInterest(inputs);
+      setResult(calculation);
+      await saveCalculation({
+        calculatorType: 'Simple Interest',
+        mode: 'Simple',
+        inputs,
+        result: calculation,
+      });
     } catch (error) {
       setResult(null);
       Alert.alert('Check inputs', error.message);

@@ -50,7 +50,7 @@ export default function PortfolioBreakdownScreen() {
     }));
   };
 
-  const calculate = () => {
+  const calculate = async () => {
     try {
       const portfolio = portfolios.find((item) => item.id === selectedId);
       if (!portfolio) throw new Error('Select a portfolio.');
@@ -64,7 +64,7 @@ export default function PortfolioBreakdownScreen() {
         ...portfolio,
         categories,
       });
-      updatePortfolio({
+      await updatePortfolio({
         ...portfolio,
         categories,
         totalTax: result.totalTax,

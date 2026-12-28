@@ -2,10 +2,19 @@ const initialPlanningState = {
   purposeGoals: [],
   savingsGoals: [],
   portfolios: [],
+  retirementPlan: null,
+  obligations: [],
+  calculationHistory: [],
+  schedules: [],
 };
 
 function planningReducer(state, action) {
   switch (action.type) {
+    case 'HYDRATE':
+      return {
+        ...state,
+        ...action.payload,
+      };
     case 'ADD_PURPOSE_GOAL':
       return {
         ...state,
@@ -93,6 +102,72 @@ function planningReducer(state, action) {
         portfolios: state.portfolios.filter(
           (portfolio) => portfolio.id !== action.payload.id
         ),
+      };
+    case 'SET_RETIREMENT_PLAN':
+      return {
+        ...state,
+        retirementPlan: action.payload,
+      };
+    case 'ADD_OBLIGATION':
+      return {
+        ...state,
+        obligations: [...state.obligations, action.payload],
+      };
+    case 'UPDATE_OBLIGATION':
+      return {
+        ...state,
+        obligations: state.obligations.map((obligation) =>
+          obligation.id === action.payload.id
+            ? { ...obligation, ...action.payload }
+            : obligation
+        ),
+      };
+    case 'UPDATE_OBLIGATION_STATUS':
+      return {
+        ...state,
+        obligations: state.obligations.map((obligation) =>
+          obligation.id === action.payload.id
+            ? {
+                ...obligation,
+                status: action.payload.status,
+                nextDueDate: action.payload.nextDueDate,
+                updatedAt: action.payload.updatedAt,
+              }
+            : obligation
+        ),
+      };
+    case 'REMOVE_OBLIGATION':
+      return {
+        ...state,
+        obligations: state.obligations.filter(
+          (obligation) => obligation.id !== action.payload.id
+        ),
+      };
+    case 'ADD_HISTORY':
+      return {
+        ...state,
+        calculationHistory: [action.payload, ...state.calculationHistory],
+      };
+    case 'DELETE_HISTORY':
+      return {
+        ...state,
+        calculationHistory: state.calculationHistory.filter(
+          (entry) => entry.id !== action.payload.id
+        ),
+      };
+    case 'CLEAR_HISTORY':
+      return {
+        ...state,
+        calculationHistory: [],
+      };
+    case 'ADD_SCHEDULE':
+      return {
+        ...state,
+        schedules: [action.payload, ...state.schedules],
+      };
+    case 'CLEAR_ALL':
+      return {
+        ...initialPlanningState,
       };
     default:
       return state;

@@ -63,7 +63,7 @@ export default function PortfolioGenerationScreen() {
     setResult(null);
   };
 
-  const calculate = () => {
+  const calculate = async () => {
     try {
       const name = portfolioName.trim();
       if (!name) throw new Error('Enter a portfolio name.');
@@ -89,9 +89,9 @@ export default function PortfolioGenerationScreen() {
       };
 
       if (editingId) {
-        updatePortfolio({ ...portfolio, id: editingId });
+        await updatePortfolio({ ...portfolio, id: editingId });
       } else {
-        addPortfolio(portfolio);
+        await addPortfolio(portfolio);
       }
       setResult(projection);
       setEditingId(null);

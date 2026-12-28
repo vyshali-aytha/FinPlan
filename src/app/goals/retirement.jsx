@@ -7,6 +7,7 @@ import CalculatorNote from '../../components/calculator/CalculatorNote';
 import ResultCard from '../../components/calculator/ResultCard';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
+import { usePlanning } from '../../context/PlanningContext';
 
 const {
   calculateRetirementPlan,
@@ -14,32 +15,66 @@ const {
 } = require('../../utils/financial-calculators');
 
 export default function RetirementScreen() {
-  const [currentAge, setCurrentAge] = useState('');
-  const [retirementAge, setRetirementAge] = useState('');
-  const [monthlyExpenses, setMonthlyExpenses] = useState('');
-  const [inflationRate, setInflationRate] = useState('');
-  const [preRetirementReturn, setPreRetirementReturn] = useState('');
-  const [postRetirementReturn, setPostRetirementReturn] = useState('');
-  const [retirementDuration, setRetirementDuration] = useState('');
-  const [currentSavings, setCurrentSavings] = useState('');
-  const [monthlyInvestment, setMonthlyInvestment] = useState('');
-  const [result, setResult] = useState(null);
+  const { retirementPlan, saveRetirementPlan } = usePlanning();
+  const [currentAge, setCurrentAge] = useState(
+    retirementPlan ? String(retirementPlan.currentAge) : ''
+  );
+  const [retirementAge, setRetirementAge] = useState(
+    retirementPlan ? String(retirementPlan.retirementAge) : ''
+  );
+  const [monthlyExpenses, setMonthlyExpenses] = useState(
+    retirementPlan ? String(retirementPlan.currentMonthlyExpenses) : ''
+  );
+  const [inflationRate, setInflationRate] = useState(
+    retirementPlan ? String(retirementPlan.annualInflationRate) : ''
+  );
+  const [preRetirementReturn, setPreRetirementReturn] = useState(
+    retirementPlan
+      ? String(retirementPlan.preRetirementAnnualReturn)
+      : ''
+  );
+  const [postRetirementReturn, setPostRetirementReturn] = useState(
+    retirementPlan
+      ? String(retirementPlan.postRetirementAnnualReturn)
+      : ''
+  );
+  const [retirementDuration, setRetirementDuration] = useState(
+    retirementPlan ? String(retirementPlan.retirementDuration) : ''
+  );
+  const [currentSavings, setCurrentSavings] = useState(
+    retirementPlan
+      ? String(retirementPlan.currentRetirementSavings)
+      : ''
+  );
+  const [monthlyInvestment, setMonthlyInvestment] = useState(
+    retirementPlan
+      ? String(retirementPlan.plannedMonthlyRetirementInvestment)
+      : ''
+  );
+  const [result, setResult] = useState(
+    retirementPlan ? retirementPlan.result : null
+  );
 
-  const calculate = () => {
+  const calculate = async () => {
     try {
-      setResult(
-        calculateRetirementPlan({
-          currentAge,
-          retirementAge,
-          currentMonthlyExpenses: monthlyExpenses,
-          annualInflationRate: inflationRate,
-          preRetirementAnnualReturn: preRetirementReturn,
-          postRetirementAnnualReturn: postRetirementReturn,
-          retirementDuration,
-          currentRetirementSavings: currentSavings,
-          plannedMonthlyRetirementInvestment: monthlyInvestment,
-        })
-      );
+      const inputs = {
+        currentAge,
+        retirementAge,
+        currentMonthlyExpenses: monthlyExpenses,
+        annualInflationRate: inflationRate,
+        preRetirementAnnualReturn: preRetirementReturn,
+        postRetirementAnnualReturn: postRetirementReturn,
+        retirementDuration,
+        currentRetirementSavings: currentSavings,
+        plannedMonthlyRetirementInvestment: monthlyInvestment,
+      };
+      const calculation = calculateRetirementPlan(inputs);
+      setResult(calculation);
+      await saveRetirementPlan({
+        ...inputs,
+        result: calculation,
+        calculationDate: new Date().toISOString(),
+      });
     } catch (error) {
       setResult(null);
       Alert.alert('Check inputs', error.message);
