@@ -1,18 +1,23 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { COLORS } from '../../constants/colors';
 
-export default function CalculatorActions({ onCalculate, onReset }) {
+export default function CalculatorActions({
+  onCalculate,
+  onReset,
+  calculateLabel = 'Calculate',
+  resetLabel = 'Reset',
+}) {
   return (
     <View style={styles.actions}>
       <Pressable
         onPress={onReset}
         style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}>
-        <Text style={styles.resetText}>Reset</Text>
+        <Text style={styles.resetText}>{resetLabel}</Text>
       </Pressable>
       <Pressable
         onPress={onCalculate}
         style={({ pressed }) => [styles.calculateButton, pressed && styles.pressed]}>
-        <Text style={styles.calculateText}>Calculate</Text>
+        <Text style={styles.calculateText}>{calculateLabel}</Text>
       </Pressable>
     </View>
   );

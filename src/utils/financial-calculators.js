@@ -442,6 +442,346 @@ function calculateInflation({ currentCost, annualRate, years }) {
   };
 }
 
+function calculateFutureCost({ currentCost, annualRate, years }) {
+  return calculateInflation({ currentCost, annualRate, years });
+}
+
+function calculatePurposeGoal({
+  currentCost,
+  annualInflationRate,
+  years,
+}) {
+  const cost = requireNonNegative(currentCost, 'Current estimated cost');
+  const inflation = requireNonNegative(
+    annualInflationRate,
+    'Annual inflation rate'
+  );
+  const duration = requirePositive(years, 'Years remaining');
+  const result = calculateFutureCost({
+    currentCost: cost,
+    annualRate: inflation,
+    years: duration,
+  });
+
+  return {
+    currentCost: result.currentCost,
+    inflationRate: roundMoney(inflation),
+    years: roundMoney(duration),
+    futureCost: result.futureCost,
+    additional: result.additional,
+  };
+}
+
+function calculateRetirementExpenses({
+  currentMonthlyExpenses,
+  annualInflationRate,
+  yearsUntilRetirement,
+}) {
+  const expenses = requireNonNegative(
+    currentMonthlyExpenses,
+    'Current monthly household expenses'
+  );
+  const inflation = requireNonNegative(
+    annualInflationRate,
+    'Annual inflation rate'
+  );
+  const years = requireNonNegative(
+    yearsUntilRetirement,
+    'Years until retirement'
+  );
+  const monthlyExpense = requireFiniteResult(
+    expenses * Math.pow(1 + inflation / 100, years),
+    'Monthly expense at retirement'
+  );
+  const annualExpense = requireFiniteResult(
+    monthlyExpense * 12,
+    'Annual expense at retirement'
+  );
+
+  return {
+    monthlyExpenseAtRetirement: roundMoney(monthlyExpense),
+    annualExpenseAtRetirement: roundMoney(annualExpense),
+  };
+}
+
+function calculateRetirementCorpus({
+  annualExpenseAtRetirement,
+  annualPostRetirementReturn,
+  annualInflationRate,
+  retirementDuration,
+}) {
+  const annualExpense = requireNonNegative(
+    annualExpenseAtRetirement,
+    'Annual expense at retirement'
+  );
+  const postReturn = requireNonNegative(
+    annualPostRetirementReturn,
+    'Annual return during retirement'
+  );
+  const inflation = requireNonNegative(
+    annualInflationRate,
+    'Annual inflation rate'
+  );
+  const duration = requirePositive(retirementDuration, 'Retirement duration');
+  const postReturnRate = postReturn / 100;
+  const inflationRate = inflation / 100;
+
+  let corpus;
+  if (Math.abs(postReturnRate - inflationRate) < 1e-12) {
+    // When return and inflation are equal, the discounted growing annuity
+    // simplifies to annual expense × duration / (1 + return).
+    corpus =
+      (annualExpense * duration) / (1 + postReturnRate);
+  } else {
+    // Present value of a growing annuity: expenses grow with inflation,
+    // while the corpus earns the post-retirement return.
+    const growthRatio = (1 + inflationRate) / (1 + postReturnRate);
+    corpus =
+      (annualExpense *
+        (1 - Math.pow(growthRatio, duration))) /
+      (postReturnRate - inflationRate);
+  }
+
+  return roundMoney(requireFiniteResult(corpus, 'Required retirement corpus'));
+}
+
+function calculateFutureValueOfSavings({
+  currentSavings,
+  annualReturn,
+  years,
+}) {
+  const savings = requireNonNegative(currentSavings, 'Current retirement savings');
+  const annualRate = requireNonNegative(annualReturn, 'Annual return');
+  const duration = requirePositive(years, 'Years until retirement');
+  const futureValue = requireFiniteResult(
+    savings * Math.pow(1 + annualRate / 100, duration),
+    'Projected current savings'
+  );
+
+  return roundMoney(futureValue);
+}
+
+function calculateFutureValueOfMonthlyContributions({
+  monthlyInvestment,
+  annualReturn,
+  years,
+}) {
+  const payment = requireNonNegative(
+    monthlyInvestment,
+    'Monthly retirement investment'
+  );
+  const annualRate = requireNonNegative(annualReturn, 'Annual return');
+  const duration = requirePositive(years, 'Years until retirement');
+  const months = duration * 12;
+  const monthlyRate = annualRate / (12 * 100);
+
+  let futureValue;
+  if (monthlyRate === 0) {
+    futureValue = payment * months;
+  } else {
+    futureValue =
+      payment *
+      (1 + monthlyRate) *
+      ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate);
+  }
+
+  return roundMoney(
+    requireFiniteResult(futureValue, 'Projected monthly investments')
+  );
+}
+
+function calculateRequiredMonthlyRetirementInvestment({
+  targetCorpus,
+  currentSavingsFutureValue,
+  annualReturn,
+  years,
+}) {
+  const target = requireNonNegative(targetCorpus, 'Target retirement corpus');
+  const currentFutureValue = requireNonNegative(
+    currentSavingsFutureValue,
+    'Projected current savings'
+  );
+  const annualRate = requireNonNegative(annualReturn, 'Annual return');
+  const duration = requirePositive(years, 'Years until retirement');
+  const shortfall = target - currentFutureValue;
+
+  if (shortfall <= 0) return 0;
+
+  const months = duration * 12;
+  const monthlyRate = annualRate / (12 * 100);
+  let contributionFactor;
+
+  if (monthlyRate === 0) {
+    contributionFactor = months;
+  } else {
+    contributionFactor =
+      (1 + monthlyRate) *
+      ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate);
+  }
+
+  return roundMoney(
+    requireFiniteResult(
+      shortfall / contributionFactor,
+      'Required monthly retirement investment'
+    )
+  );
+}
+
+function calculateRetirementPlan({
+  currentAge,
+  retirementAge,
+  currentMonthlyExpenses,
+  annualInflationRate,
+  preRetirementAnnualReturn,
+  postRetirementAnnualReturn,
+  retirementDuration,
+  currentRetirementSavings,
+  plannedMonthlyRetirementInvestment,
+}) {
+  const age = requireNonNegative(currentAge, 'Current age');
+  const targetAge = requirePositive(retirementAge, 'Retirement age');
+  if (!Number.isInteger(age) || !Number.isInteger(targetAge)) {
+    throw new FinancialCalculationError('Ages must be whole numbers.');
+  }
+  if (targetAge <= age) {
+    throw new FinancialCalculationError(
+      'Retirement age must be greater than current age.'
+    );
+  }
+
+  const yearsUntilRetirement = targetAge - age;
+  const expenses = calculateRetirementExpenses({
+    currentMonthlyExpenses,
+    annualInflationRate,
+    yearsUntilRetirement,
+  });
+  const requiredCorpus = calculateRetirementCorpus({
+    annualExpenseAtRetirement: expenses.annualExpenseAtRetirement,
+    annualPostRetirementReturn: postRetirementAnnualReturn,
+    annualInflationRate,
+    retirementDuration,
+  });
+  const currentSavingsFutureValue = calculateFutureValueOfSavings({
+    currentSavings: currentRetirementSavings,
+    annualReturn: preRetirementAnnualReturn,
+    years: yearsUntilRetirement,
+  });
+  const monthlyContributionsFutureValue =
+    calculateFutureValueOfMonthlyContributions({
+      monthlyInvestment: plannedMonthlyRetirementInvestment,
+      annualReturn: preRetirementAnnualReturn,
+      years: yearsUntilRetirement,
+    });
+  const totalProjectedSavings = roundMoney(
+    currentSavingsFutureValue + monthlyContributionsFutureValue
+  );
+  const surplusOrShortfall = roundMoney(
+    totalProjectedSavings - requiredCorpus
+  );
+  const status = surplusOrShortfall >= 0 ? 'surplus' : 'shortfall';
+  const requiredMonthlyInvestment =
+    status === 'shortfall'
+      ? calculateRequiredMonthlyRetirementInvestment({
+          targetCorpus: requiredCorpus,
+          currentSavingsFutureValue,
+          annualReturn: preRetirementAnnualReturn,
+          years: yearsUntilRetirement,
+        })
+      : 0;
+
+  return {
+    yearsUntilRetirement,
+    monthlyExpenseAtRetirement:
+      expenses.monthlyExpenseAtRetirement,
+    annualExpenseAtRetirement: expenses.annualExpenseAtRetirement,
+    requiredCorpus,
+    currentSavingsFutureValue,
+    monthlyContributionsFutureValue,
+    totalProjectedSavings,
+    surplusOrShortfall,
+    status,
+    requiredMonthlyInvestment,
+  };
+}
+
+function calculateSavingsGoal({
+  targetAmount,
+  currentSaved,
+  targetDate,
+  currentDate,
+}) {
+  const target = requirePositive(targetAmount, 'Target amount');
+  const saved = requireNonNegative(currentSaved, 'Current saved amount');
+  const targetTimestamp = parseDate(targetDate);
+  const todayTimestamp = parseDate(
+    currentDate || new Date().toISOString().slice(0, 10)
+  );
+  const remaining = roundMoney(Math.max(0, target - saved));
+  const completed = saved >= target;
+  const progressPercentage = completed
+    ? 100
+    : roundMoney((saved / target) * 100);
+  const pastTargetDate = targetTimestamp < todayTimestamp;
+  const targetDateReached = targetTimestamp <= todayTimestamp;
+  const daysRemaining = Math.max(
+    0,
+    (targetTimestamp - todayTimestamp) / (24 * 60 * 60 * 1000)
+  );
+  const remainingMonths = targetDateReached
+    ? 0
+    : Math.ceil(daysRemaining / 30.4375);
+
+  let requiredMonthlySavings = 0;
+  if (!completed && targetDateReached) {
+    requiredMonthlySavings = remaining;
+  } else if (!completed && remainingMonths > 0) {
+    requiredMonthlySavings = roundMoney(remaining / remainingMonths);
+  }
+
+  return {
+    targetAmount: roundMoney(target),
+    currentSaved: roundMoney(saved),
+    remaining,
+    progressPercentage,
+    remainingMonths,
+    requiredMonthlySavings,
+    completed,
+    pastTargetDate,
+    targetDateReached,
+  };
+}
+
+function calculateSavingsGoalSummary(goals) {
+  if (!Array.isArray(goals)) {
+    throw new FinancialCalculationError('Savings goals must be a list.');
+  }
+
+  let totalTargetAmount = 0;
+  let totalSavedAmount = 0;
+  let completedGoals = 0;
+
+  for (const goal of goals) {
+    const target = requirePositive(goal.targetAmount, 'Target amount');
+    const saved = requireNonNegative(goal.currentSaved, 'Current saved amount');
+    totalTargetAmount += target;
+    totalSavedAmount += saved;
+    if (goal.completed || saved >= target) completedGoals += 1;
+  }
+
+  const overallProgress =
+    totalTargetAmount === 0
+      ? 0
+      : Math.min(100, (totalSavedAmount / totalTargetAmount) * 100);
+
+  return {
+    totalGoals: goals.length,
+    completedGoals,
+    totalTargetAmount: roundMoney(totalTargetAmount),
+    totalSavedAmount: roundMoney(totalSavedAmount),
+    overallProgress: roundMoney(overallProgress),
+  };
+}
+
 function formatCurrency(value) {
   const number = roundMoney(requireFiniteResult(value, 'Amount'));
   return `₹${number.toLocaleString('en-IN', {
@@ -470,10 +810,24 @@ module.exports = {
   calculateCagr,
   calculateXirr,
   calculateInflation,
+  calculateFutureCost,
+  calculatePurposeGoal,
+  calculateRetirementExpenses,
+  calculateRetirementCorpus,
+  calculateFutureValueOfSavings,
+  calculateFutureValueOfMonthlyContributions,
+  calculateRequiredMonthlyRetirementInvestment,
+  calculateRetirementPlan,
+  calculateSavingsGoal,
+  calculateSavingsGoalSummary,
   convertTimeToYears,
   convertTimeToMonths,
   formatCurrency,
   formatPercent,
   parseNumber,
+  parseDate,
+  requireFiniteResult,
+  requirePositive,
+  requireNonNegative,
   roundMoney,
 };

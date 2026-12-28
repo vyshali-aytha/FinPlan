@@ -1,4 +1,5 @@
 import { COLORS } from '@/constants/colors';
+import { PlanningProvider } from '@/context/PlanningContext';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -10,7 +11,7 @@ const calculatorScreenOptions = {
 
 export default function RootLayout() {
   return (
-    <>
+    <PlanningProvider>
       <StatusBar style="light" />
 
       <Stack
@@ -51,7 +52,31 @@ export default function RootLayout() {
           name="calculators/inflation"
           options={{ ...calculatorScreenOptions, title: 'Inflation' }}
         />
+        <Stack.Screen
+          name="goals/purpose-wish"
+          options={{ ...calculatorScreenOptions, title: 'Purpose / Wish' }}
+        />
+        <Stack.Screen
+          name="goals/retirement"
+          options={{ ...calculatorScreenOptions, title: 'Retirement Planning' }}
+        />
+        <Stack.Screen
+          name="goals/savings-goals"
+          options={{ ...calculatorScreenOptions, title: 'Savings Goals' }}
+        />
+        <Stack.Screen
+          name="investments/portfolio-generation"
+          options={{ ...calculatorScreenOptions, title: 'Portfolio Generation' }}
+        />
+        <Stack.Screen
+          name="investments/portfolio-breakdown"
+          options={{ ...calculatorScreenOptions, title: 'Portfolio Breakdown' }}
+        />
+        <Stack.Screen
+          name="investments/investment-schedule"
+          options={{ ...calculatorScreenOptions, title: 'Investment Schedule' }}
+        />
       </Stack>
-    </>
+    </PlanningProvider>
   );
 }

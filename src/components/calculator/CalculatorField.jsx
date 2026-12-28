@@ -8,6 +8,8 @@ export default function CalculatorField({
   placeholder = '0',
   keyboardType = 'decimal-pad',
   autoCapitalize = 'none',
+  multiline = false,
+  numberOfLines = 1,
 }) {
   return (
     <View style={styles.field}>
@@ -19,6 +21,9 @@ export default function CalculatorField({
         placeholderTextColor={COLORS.textSecondary}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
+        multiline={multiline}
+        numberOfLines={numberOfLines}
+        textAlignVertical={multiline ? 'top' : 'center'}
         style={styles.input}
       />
     </View>
