@@ -9,6 +9,9 @@ import SegmentedControl from '../../components/calculator/SegmentedControl';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
 import { useCalculationHistory } from '../../hooks/use-calculation-history';
+const {
+  runCalculationWithHistory,
+} = require('../../utils/phase6b-utils');
 
 const {
   calculateSimpleInterest,
@@ -31,14 +34,22 @@ export default function SimpleInterestScreen() {
         timePeriod,
         timeUnit,
       };
-      const calculation = calculateSimpleInterest(inputs);
-      setResult(calculation);
-      await saveCalculation({
-        calculatorType: 'Simple Interest',
-        mode: 'Simple',
-        inputs,
-        result: calculation,
+      const calculation = await runCalculationWithHistory({
+        calculate: () => calculateSimpleInterest(inputs),
+        saveHistory: (calculation) =>
+          saveCalculation({
+            calculatorType: 'Simple Interest',
+            mode: 'Simple',
+            inputs,
+            result: calculation,
+          }),
+        onHistoryError: () =>
+          Alert.alert(
+            'Calculation complete',
+            'The calculation succeeded, but history could not be saved.'
+          ),
       });
+      setResult(calculation);
     } catch (error) {
       setResult(null);
       Alert.alert('Check inputs', error.message);

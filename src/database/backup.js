@@ -1,82 +1,11 @@
 const repositories = require('./repositories');
-
-const BACKUP_FORMAT_VERSION = 1;
-
-function ensureArray(value, label) {
-  if (!Array.isArray(value)) {
-    throw new Error(`${label} must be an array.`);
-  }
-}
-
-function ensureUniqueIds(records, label) {
-  const ids = new Set();
-  for (const record of records) {
-    if (!record || typeof record.id !== 'string' || record.id.length === 0) {
-      throw new Error(`${label} contains a record with an invalid ID.`);
-    }
-    if (ids.has(record.id)) {
-      throw new Error(`${label} contains duplicate ID "${record.id}".`);
-    }
-    ids.add(record.id);
-  }
-}
+const {
+  BACKUP_FORMAT_VERSION,
+  validateBackupContent,
+} = require('./backup-validation');
 
 function validateBackup(backup) {
-  if (!backup || typeof backup !== 'object') {
-    throw new Error('Backup content must be a JSON object.');
-  }
-  if (backup.app !== 'FinPlan') {
-    throw new Error('This file is not a FinPlan backup.');
-  }
-  if (backup.formatVersion !== BACKUP_FORMAT_VERSION) {
-    throw new Error(
-      `Backup format v${backup.formatVersion} is not supported by this app.`
-    );
-  }
-
-  ensureArray(backup.purposeGoals, 'Purpose goals');
-  ensureArray(backup.savingsGoals, 'Savings goals');
-  ensureArray(backup.portfolios, 'Portfolios');
-  ensureArray(backup.investmentSchedules, 'Investment schedules');
-  ensureArray(backup.obligations, 'Obligations');
-  ensureArray(backup.calculationHistory, 'Calculation history');
-
-  ensureUniqueIds(backup.purposeGoals, 'Purpose goals');
-  ensureUniqueIds(backup.savingsGoals, 'Savings goals');
-  ensureUniqueIds(backup.portfolios, 'Portfolios');
-  ensureUniqueIds(backup.investmentSchedules, 'Investment schedules');
-  ensureUniqueIds(backup.obligations, 'Obligations');
-  ensureUniqueIds(backup.calculationHistory, 'Calculation history');
-
-  const portfolioIds = new Set(backup.portfolios.map((item) => item.id));
-  for (const portfolio of backup.portfolios) {
-    ensureArray(portfolio.categories, `Portfolio "${portfolio.name}" categories`);
-    ensureUniqueIds(
-      portfolio.categories,
-      `Portfolio "${portfolio.name}" categories`
-    );
-  }
-
-  for (const schedule of backup.investmentSchedules) {
-    if (
-      schedule.portfolioId &&
-      !portfolioIds.has(schedule.portfolioId)
-    ) {
-      throw new Error(
-        `Schedule "${schedule.id}" references a missing portfolio.`
-      );
-    }
-  }
-
-  if (
-    backup.retirementPlan !== null &&
-    (!backup.retirementPlan ||
-      typeof backup.retirementPlan !== 'object')
-  ) {
-    throw new Error('Retirement plan backup data is invalid.');
-  }
-
-  return true;
+  return validateBackupContent(backup);
 }
 
 async function createBackupData(db) {

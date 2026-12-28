@@ -9,6 +9,9 @@ import SegmentedControl from '../../components/calculator/SegmentedControl';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
 import { useCalculationHistory } from '../../hooks/use-calculation-history';
+const {
+  runCalculationWithHistory,
+} = require('../../utils/phase6b-utils');
 
 const {
   calculateEmi,
@@ -31,14 +34,22 @@ export default function EmiLoanScreen() {
         timePeriod,
         timeUnit,
       };
-      const calculation = calculateEmi(inputs);
-      setResult(calculation);
-      await saveCalculation({
-        calculatorType: 'EMI & Loan',
-        mode: 'EMI',
-        inputs,
-        result: calculation,
+      const calculation = await runCalculationWithHistory({
+        calculate: () => calculateEmi(inputs),
+        saveHistory: (calculation) =>
+          saveCalculation({
+            calculatorType: 'EMI & Loan',
+            mode: 'EMI',
+            inputs,
+            result: calculation,
+          }),
+        onHistoryError: () =>
+          Alert.alert(
+            'Calculation complete',
+            'The calculation succeeded, but history could not be saved.'
+          ),
       });
+      setResult(calculation);
     } catch (error) {
       setResult(null);
       Alert.alert('Check inputs', error.message);

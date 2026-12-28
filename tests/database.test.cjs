@@ -328,6 +328,105 @@ test('backup validation and transactional restore', async () => {
   db.close();
 });
 
+test('backup validation rejects malformed and future-version backups', () => {
+  const valid = {
+    app: 'FinPlan',
+    formatVersion: 1,
+    schemaVersion: 1,
+    purposeGoals: [],
+    savingsGoals: [],
+    retirementPlan: null,
+    portfolios: [],
+    investmentSchedules: [],
+    obligations: [],
+    calculationHistory: [],
+  };
+  assert.equal(validateBackup(valid), true);
+
+  assert.throws(
+    () =>
+      validateBackup({
+        ...valid,
+        schemaVersion: 999,
+      }),
+    /schema v999/
+  );
+
+  assert.throws(
+    () =>
+      validateBackup({
+        ...valid,
+        portfolios: [
+          {
+            id: 'portfolio-1',
+            name: 'Malformed',
+            monthlySip: 10000,
+            timePeriod: 10,
+            timeUnit: 'years',
+            durationMonths: 120,
+            method: 'cagr',
+            createdAt: timestamp(),
+            updatedAt: timestamp(),
+            categories: [],
+          },
+        ],
+      }),
+    /at least one category/
+  );
+
+  assert.throws(
+    () =>
+      validateBackup({
+        ...valid,
+        portfolios: [
+          {
+            id: 'portfolio-1',
+            name: 'Invalid category',
+            monthlySip: 10000,
+            timePeriod: 10,
+            timeUnit: 'years',
+            durationMonths: 120,
+            method: 'cagr',
+            createdAt: timestamp(),
+            updatedAt: timestamp(),
+            categories: [
+              {
+                id: 'conservative',
+                label: 'Conservative',
+                allocation: 50,
+                expectedReturn: 7,
+                taxType: 'No tax estimate',
+                taxRate: 0,
+              },
+            ],
+          },
+        ],
+      }),
+    /must total exactly 100/
+  );
+
+  assert.throws(
+    () =>
+      validateBackup({
+        ...valid,
+        savingsGoals: [
+          {
+            id: 'saving-1',
+            goalName: 'Invalid',
+            targetAmount: Number.POSITIVE_INFINITY,
+            currentSaved: 0,
+            targetDate: '2027-01-01',
+            completed: false,
+            category: 'Other',
+            createdAt: timestamp(),
+            updatedAt: timestamp(),
+          },
+        ],
+      }),
+    /finite number/
+  );
+});
+
 test('invalid database data is rejected', async () => {
   const db = createAdapter(':memory:');
   await initializeDatabase(db);

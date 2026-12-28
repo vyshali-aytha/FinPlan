@@ -17,6 +17,10 @@ import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
 import { usePlanning } from '../../context/PlanningContext';
 import { COLORS } from '../../constants/colors';
+const {
+  normalizeOptionalText,
+  runMutationSafely,
+} = require('../../utils/phase6b-utils');
 
 const {
   calculateSavingsGoal,
@@ -52,6 +56,7 @@ export default function SavingsGoalsScreen() {
   const [category, setCategory] = useState('Education');
   const [editingId, setEditingId] = useState(null);
   const [savedDrafts, setSavedDrafts] = useState({});
+  const [mutationPending, setMutationPending] = useState(false);
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -78,7 +83,7 @@ export default function SavingsGoalsScreen() {
       });
       const goal = {
         goalName: trimmedName,
-        description: description.trim(),
+        description: normalizeOptionalText(description).trim(),
         targetAmount: calculation.targetAmount,
         currentSaved: calculation.currentSaved,
         targetDate,
@@ -99,7 +104,7 @@ export default function SavingsGoalsScreen() {
 
   const editGoal = (goal) => {
     setGoalName(goal.goalName);
-    setDescription(goal.description);
+    setDescription(normalizeOptionalText(goal.description));
     setTargetAmount(String(goal.targetAmount));
     setCurrentSaved(String(goal.currentSaved));
     setTargetDate(goal.targetDate);
@@ -116,7 +121,14 @@ export default function SavingsGoalsScreen() {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => removeSavingsGoal(goal.id),
+          onPress: async () => {
+            setMutationPending(true);
+            await runMutationSafely(
+              () => removeSavingsGoal(goal.id),
+              (error) => Alert.alert('Delete failed', error.message)
+            );
+            setMutationPending(false);
+          },
         },
       ]
     );
@@ -337,13 +349,23 @@ export default function SavingsGoalsScreen() {
                 </Pressable>
                 {!isCompleted && (
                   <Pressable
-                    onPress={() => markSavingsGoalCompleted(goal.id)}
+                    onPress={async () => {
+                      setMutationPending(true);
+                      await runMutationSafely(
+                        () => markSavingsGoalCompleted(goal.id),
+                        (error) =>
+                          Alert.alert('Update failed', error.message)
+                      );
+                      setMutationPending(false);
+                    }}
+                    disabled={mutationPending}
                     style={styles.actionButton}>
                     <Text style={styles.actionText}>Mark complete</Text>
                   </Pressable>
                 )}
                 <Pressable
                   onPress={() => deleteGoal(goal)}
+                  disabled={mutationPending}
                   style={styles.actionButton}>
                   <Text style={styles.removeText}>Delete</Text>
                 </Pressable>

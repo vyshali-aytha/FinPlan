@@ -9,6 +9,9 @@ import SegmentedControl from '../../components/calculator/SegmentedControl';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
 import { useCalculationHistory } from '../../hooks/use-calculation-history';
+const {
+  runCalculationWithHistory,
+} = require('../../utils/phase6b-utils');
 
 const {
   calculateSip,
@@ -41,14 +44,22 @@ export default function SipLumpsumScreen() {
           timePeriod,
           timeUnit,
         };
-        const calculation = calculateSip(inputs);
-        setResult(calculation);
-        await saveCalculation({
-          calculatorType: 'SIP & Lumpsum',
-          mode: 'SIP',
-          inputs,
-          result: calculation,
+        const calculation = await runCalculationWithHistory({
+          calculate: () => calculateSip(inputs),
+          saveHistory: (calculation) =>
+            saveCalculation({
+              calculatorType: 'SIP & Lumpsum',
+              mode: 'SIP',
+              inputs,
+              result: calculation,
+            }),
+          onHistoryError: () =>
+            Alert.alert(
+              'Calculation complete',
+              'The calculation succeeded, but history could not be saved.'
+            ),
         });
+        setResult(calculation);
       } else {
         const inputs = {
           principal: initialInvestment,
@@ -56,14 +67,22 @@ export default function SipLumpsumScreen() {
           timePeriod,
           timeUnit,
         };
-        const calculation = calculateLumpsum(inputs);
-        setResult(calculation);
-        await saveCalculation({
-          calculatorType: 'SIP & Lumpsum',
-          mode: 'Lumpsum',
-          inputs,
-          result: calculation,
+        const calculation = await runCalculationWithHistory({
+          calculate: () => calculateLumpsum(inputs),
+          saveHistory: (calculation) =>
+            saveCalculation({
+              calculatorType: 'SIP & Lumpsum',
+              mode: 'Lumpsum',
+              inputs,
+              result: calculation,
+            }),
+          onHistoryError: () =>
+            Alert.alert(
+              'Calculation complete',
+              'The calculation succeeded, but history could not be saved.'
+            ),
         });
+        setResult(calculation);
       }
     } catch (error) {
       setResult(null);

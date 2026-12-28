@@ -8,6 +8,9 @@ import ResultCard from '../../components/calculator/ResultCard';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
 import { useCalculationHistory } from '../../hooks/use-calculation-history';
+const {
+  runCalculationWithHistory,
+} = require('../../utils/phase6b-utils');
 
 const {
   calculateInflation,
@@ -24,14 +27,22 @@ export default function InflationScreen() {
   const calculate = async () => {
     try {
       const inputs = { currentCost, annualRate, years };
-      const calculation = calculateInflation(inputs);
-      setResult(calculation);
-      await saveCalculation({
-        calculatorType: 'Inflation',
-        mode: 'Inflation',
-        inputs,
-        result: calculation,
+      const calculation = await runCalculationWithHistory({
+        calculate: () => calculateInflation(inputs),
+        saveHistory: (calculation) =>
+          saveCalculation({
+            calculatorType: 'Inflation',
+            mode: 'Inflation',
+            inputs,
+            result: calculation,
+          }),
+        onHistoryError: () =>
+          Alert.alert(
+            'Calculation complete',
+            'The calculation succeeded, but history could not be saved.'
+          ),
       });
+      setResult(calculation);
     } catch (error) {
       setResult(null);
       Alert.alert('Check inputs', error.message);

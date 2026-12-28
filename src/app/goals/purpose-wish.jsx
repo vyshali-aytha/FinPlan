@@ -11,6 +11,9 @@ import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
 import { usePlanning } from '../../context/PlanningContext';
 import { COLORS } from '../../constants/colors';
+const {
+  runMutationSafely,
+} = require('../../utils/phase6b-utils');
 
 const {
   calculatePurposeGoal,
@@ -45,6 +48,7 @@ export default function PurposeWishScreen() {
   const [targetYear, setTargetYear] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [result, setResult] = useState(null);
+  const [mutationPending, setMutationPending] = useState(false);
 
   const reset = () => {
     setCategory('Education');
@@ -133,7 +137,14 @@ export default function PurposeWishScreen() {
         {
           text: 'Remove',
           style: 'destructive',
-          onPress: () => removePurposeGoal(goal.id),
+          onPress: async () => {
+            setMutationPending(true);
+            await runMutationSafely(
+              () => removePurposeGoal(goal.id),
+              (error) => Alert.alert('Remove failed', error.message)
+            );
+            setMutationPending(false);
+          },
         },
       ]
     );
@@ -253,6 +264,7 @@ export default function PurposeWishScreen() {
               </Pressable>
               <Pressable
                 onPress={() => removeGoal(goal)}
+                disabled={mutationPending}
                 style={styles.actionButton}>
                 <Text style={styles.removeText}>Remove</Text>
               </Pressable>

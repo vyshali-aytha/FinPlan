@@ -10,6 +10,9 @@ import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
 import { COLORS } from '../../constants/colors';
 import { useCalculationHistory } from '../../hooks/use-calculation-history';
+const {
+  runCalculationWithHistory,
+} = require('../../utils/phase6b-utils');
 
 const {
   calculateCagr,
@@ -60,25 +63,40 @@ export default function CagrXirrScreen() {
           finalValue,
           timePeriod: years,
         };
-        const calculation = calculateCagr(inputs);
-        setResult(calculation);
-        await saveCalculation({
-          calculatorType: 'CAGR & XIRR',
-          mode: 'CAGR',
-          inputs,
-          result: calculation,
+        const calculation = await runCalculationWithHistory({
+          calculate: () => calculateCagr(inputs),
+          saveHistory: (calculation) =>
+            saveCalculation({
+              calculatorType: 'CAGR & XIRR',
+              mode: 'CAGR',
+              inputs,
+              result: calculation,
+            }),
+          onHistoryError: () =>
+            Alert.alert(
+              'Calculation complete',
+              'The calculation succeeded, but history could not be saved.'
+            ),
         });
+        setResult(calculation);
       } else {
         const inputs = { cashFlows };
-        const xirr = calculateXirr(cashFlows);
-        const calculation = { xirr };
-        setResult(calculation);
-        await saveCalculation({
-          calculatorType: 'CAGR & XIRR',
-          mode: 'XIRR',
-          inputs,
-          result: calculation,
+        const calculation = await runCalculationWithHistory({
+          calculate: () => ({ xirr: calculateXirr(cashFlows) }),
+          saveHistory: (calculation) =>
+            saveCalculation({
+              calculatorType: 'CAGR & XIRR',
+              mode: 'XIRR',
+              inputs,
+              result: calculation,
+            }),
+          onHistoryError: () =>
+            Alert.alert(
+              'Calculation complete',
+              'The calculation succeeded, but history could not be saved.'
+            ),
         });
+        setResult(calculation);
       }
     } catch (error) {
       setResult(null);

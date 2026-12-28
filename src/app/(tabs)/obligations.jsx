@@ -15,6 +15,10 @@ const {
   getObligationSections,
 } = require('../../utils/obligation-utils');
 const { formatCurrency } = require('../../utils/financial-calculators');
+const {
+  mergeObligationEdit,
+  runMutationSafely,
+} = require('../../utils/phase6b-utils');
 
 const categoryOptions = [
   { label: 'Rent', value: 'Rent' },
@@ -51,6 +55,8 @@ export default function ObligationsScreen() {
   const [frequency, setFrequency] = useState('monthly');
   const [notes, setNotes] = useState('');
   const [editingId, setEditingId] = useState(null);
+  const [editingObligation, setEditingObligation] = useState(null);
+  const [mutationPending, setMutationPending] = useState(false);
 
   const reset = () => {
     setName('');
@@ -60,6 +66,7 @@ export default function ObligationsScreen() {
     setFrequency('monthly');
     setNotes('');
     setEditingId(null);
+    setEditingObligation(null);
   };
 
   const saveObligation = async () => {
@@ -70,21 +77,24 @@ export default function ObligationsScreen() {
         throw new Error('Amount must be a valid non-negative number.');
       }
       const nextDueDate = calculateNextDueDate(dueDate, frequency);
-      const obligation = {
+      const fields = {
         name: name.trim(),
         category,
         amount: numericAmount,
         dueDate,
-        nextDueDate,
         frequency,
         notes: notes.trim(),
-        status: 'pending',
       };
 
       if (editingId) {
-        await updateObligation({ ...obligation, id: editingId });
+        const obligation = mergeObligationEdit(
+          editingObligation,
+          fields,
+          calculateNextDueDate
+        );
+        await updateObligation(obligation);
       } else {
-        await addObligation(obligation);
+        await addObligation({ ...fields, nextDueDate, status: 'pending' });
       }
       reset();
     } catch (error) {
@@ -100,6 +110,7 @@ export default function ObligationsScreen() {
     setFrequency(obligation.frequency);
     setNotes(obligation.notes || '');
     setEditingId(obligation.id);
+    setEditingObligation(obligation);
   };
 
   const deleteObligationConfirm = (obligation) => {
@@ -112,11 +123,12 @@ export default function ObligationsScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
-            try {
-              await removeObligation(obligation.id);
-            } catch (error) {
-              Alert.alert('Delete failed', error.message);
-            }
+            setMutationPending(true);
+            await runMutationSafely(
+              () => removeObligation(obligation.id),
+              (error) => Alert.alert('Delete failed', error.message)
+            );
+            setMutationPending(false);
           },
         },
       ]
@@ -231,6 +243,7 @@ export default function ObligationsScreen() {
             onDelete={deleteObligationConfirm}
             onMarkPaid={markPaid}
             onMarkPending={markPending}
+            mutationPending={mutationPending}
           />
         ))
       )}
@@ -255,6 +268,7 @@ export default function ObligationsScreen() {
             onDelete={deleteObligationConfirm}
             onMarkPaid={markPaid}
             onMarkPending={markPending}
+            mutationPending={mutationPending}
           />
         ))
       )}
@@ -268,6 +282,7 @@ function ObligationCard({
   onDelete,
   onMarkPaid,
   onMarkPending,
+  mutationPending,
 }) {
   return (
     <View style={styles.obligationCard}>
@@ -306,6 +321,7 @@ function ObligationCard({
         )}
         <Pressable
           onPress={() => onDelete(obligation)}
+          disabled={mutationPending}
           style={styles.actionButton}>
           <Text style={styles.removeText}>Delete</Text>
         </Pressable>

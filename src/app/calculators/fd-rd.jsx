@@ -9,6 +9,9 @@ import SegmentedControl from '../../components/calculator/SegmentedControl';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
 import { useCalculationHistory } from '../../hooks/use-calculation-history';
+const {
+  runCalculationWithHistory,
+} = require('../../utils/phase6b-utils');
 
 const {
   calculateFd,
@@ -43,14 +46,22 @@ export default function FdRdScreen() {
           timeUnit,
           compoundingFrequency: frequency,
         };
-        const calculation = calculateFd(inputs);
-        setResult(calculation);
-        await saveCalculation({
-          calculatorType: 'FD & RD',
-          mode: 'Fixed Deposit',
-          inputs,
-          result: calculation,
+        const calculation = await runCalculationWithHistory({
+          calculate: () => calculateFd(inputs),
+          saveHistory: (calculation) =>
+            saveCalculation({
+              calculatorType: 'FD & RD',
+              mode: 'Fixed Deposit',
+              inputs,
+              result: calculation,
+            }),
+          onHistoryError: () =>
+            Alert.alert(
+              'Calculation complete',
+              'The calculation succeeded, but history could not be saved.'
+            ),
         });
+        setResult(calculation);
       } else {
         const inputs = {
           monthlyDeposit,
@@ -59,14 +70,22 @@ export default function FdRdScreen() {
           timeUnit,
           compoundingFrequency: frequency,
         };
-        const calculation = calculateRd(inputs);
-        setResult(calculation);
-        await saveCalculation({
-          calculatorType: 'FD & RD',
-          mode: 'Recurring Deposit',
-          inputs,
-          result: calculation,
+        const calculation = await runCalculationWithHistory({
+          calculate: () => calculateRd(inputs),
+          saveHistory: (calculation) =>
+            saveCalculation({
+              calculatorType: 'FD & RD',
+              mode: 'Recurring Deposit',
+              inputs,
+              result: calculation,
+            }),
+          onHistoryError: () =>
+            Alert.alert(
+              'Calculation complete',
+              'The calculation succeeded, but history could not be saved.'
+            ),
         });
+        setResult(calculation);
       }
     } catch (error) {
       setResult(null);

@@ -9,6 +9,9 @@ import SegmentedControl from '../../components/calculator/SegmentedControl';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
 import { useCalculationHistory } from '../../hooks/use-calculation-history';
+const {
+  runCalculationWithHistory,
+} = require('../../utils/phase6b-utils');
 
 const {
   calculateCompoundInterest,
@@ -33,14 +36,22 @@ export default function CompoundInterestScreen() {
         timeUnit,
         compoundingFrequency: frequency,
       };
-      const calculation = calculateCompoundInterest(inputs);
-      setResult(calculation);
-      await saveCalculation({
-        calculatorType: 'Compound Interest',
-        mode: frequency,
-        inputs,
-        result: calculation,
+      const calculation = await runCalculationWithHistory({
+        calculate: () => calculateCompoundInterest(inputs),
+        saveHistory: (calculation) =>
+          saveCalculation({
+            calculatorType: 'Compound Interest',
+            mode: frequency,
+            inputs,
+            result: calculation,
+          }),
+        onHistoryError: () =>
+          Alert.alert(
+            'Calculation complete',
+            'The calculation succeeded, but history could not be saved.'
+          ),
       });
+      setResult(calculation);
     } catch (error) {
       setResult(null);
       Alert.alert('Check inputs', error.message);

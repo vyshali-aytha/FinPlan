@@ -17,6 +17,9 @@ const {
   validateAllocation,
 } = require('../../utils/portfolio-calculators');
 const { formatCurrency } = require('../../utils/financial-calculators');
+const {
+  runMutationSafely,
+} = require('../../utils/phase6b-utils');
 
 function createCategories() {
   return PORTFOLIO_CATEGORIES.map((category, index) => ({
@@ -43,6 +46,7 @@ export default function PortfolioGenerationScreen() {
   const [categories, setCategories] = useState(createCategories);
   const [editingId, setEditingId] = useState(null);
   const [result, setResult] = useState(null);
+  const [mutationPending, setMutationPending] = useState(false);
 
   const updateCategory = (id, field, value) => {
     setCategories((current) =>
@@ -132,7 +136,14 @@ export default function PortfolioGenerationScreen() {
         {
           text: 'Remove',
           style: 'destructive',
-          onPress: () => removePortfolio(portfolio.id),
+          onPress: async () => {
+            setMutationPending(true);
+            await runMutationSafely(
+              () => removePortfolio(portfolio.id),
+              (error) => Alert.alert('Remove failed', error.message)
+            );
+            setMutationPending(false);
+          },
         },
       ]
     );
@@ -308,6 +319,7 @@ export default function PortfolioGenerationScreen() {
               </Pressable>
               <Pressable
                 onPress={() => deletePortfolio(portfolio)}
+                disabled={mutationPending}
                 style={styles.actionButton}>
                 <Text style={styles.removeText}>Remove</Text>
               </Pressable>
