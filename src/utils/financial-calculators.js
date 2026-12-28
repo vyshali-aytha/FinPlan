@@ -53,6 +53,11 @@ function requireFiniteResult(value, label) {
   return value;
 }
 
+function roundMoney(value) {
+  const rounded = Math.round((Math.abs(value) + Number.EPSILON) * 100) / 100;
+  return Math.sign(value) * rounded;
+}
+
 function convertTimeToYears(timePeriod, timeUnit) {
   const period = requirePositive(timePeriod, 'Time period');
 
@@ -94,7 +99,11 @@ function calculateSimpleInterest({ principal, annualRate, timePeriod, timeUnit }
   const interest = requireFiniteResult((p * r * years) / 100, 'Interest');
   const total = requireFiniteResult(p + interest, 'Total amount');
 
-  return { principal: p, interest, total };
+  return {
+    principal: roundMoney(p),
+    interest: roundMoney(interest),
+    total: roundMoney(total),
+  };
 }
 
 function calculateCompoundInterest({
@@ -114,7 +123,11 @@ function calculateCompoundInterest({
   );
   const interest = requireFiniteResult(amount - p, 'Compound interest');
 
-  return { principal: p, interest, total: amount };
+  return {
+    principal: roundMoney(p),
+    interest: roundMoney(interest),
+    total: roundMoney(amount),
+  };
 }
 
 function calculateSip({ monthlyInvestment, annualReturn, timePeriod, timeUnit }) {
@@ -136,7 +149,11 @@ function calculateSip({ monthlyInvestment, annualReturn, timePeriod, timeUnit })
   }
 
   const returns = requireFiniteResult(futureValue - invested, 'Estimated returns');
-  return { invested, interest: returns, total: futureValue };
+  return {
+    invested: roundMoney(invested),
+    interest: roundMoney(returns),
+    total: roundMoney(futureValue),
+  };
 }
 
 function calculateLumpsum({ principal, annualReturn, timePeriod, timeUnit }) {
@@ -146,7 +163,11 @@ function calculateLumpsum({ principal, annualReturn, timePeriod, timeUnit }) {
   const total = requireFiniteResult(p * Math.pow(1 + r / 100, years), 'Future value');
   const returns = requireFiniteResult(total - p, 'Estimated returns');
 
-  return { principal: p, interest: returns, total };
+  return {
+    principal: roundMoney(p),
+    interest: roundMoney(returns),
+    total: roundMoney(total),
+  };
 }
 
 function calculateFd({
@@ -166,7 +187,11 @@ function calculateFd({
   );
   const interest = requireFiniteResult(total - p, 'Interest earned');
 
-  return { principal: p, interest, total };
+  return {
+    principal: roundMoney(p),
+    interest: roundMoney(interest),
+    total: roundMoney(total),
+  };
 }
 
 function calculateRd({
@@ -200,7 +225,11 @@ function calculateRd({
   }
 
   const interest = requireFiniteResult(total - invested, 'Interest earned');
-  return { invested, interest, total };
+  return {
+    invested: roundMoney(invested),
+    interest: roundMoney(interest),
+    total: roundMoney(total),
+  };
 }
 
 function calculateEmi({ loanAmount, annualRate, timePeriod, timeUnit }) {
@@ -221,7 +250,12 @@ function calculateEmi({ loanAmount, annualRate, timePeriod, timeUnit }) {
   const total = requireFiniteResult(emi * months, 'Total payable');
   const interest = requireFiniteResult(total - principal, 'Total interest');
 
-  return { principal, emi, total, interest };
+  return {
+    principal: roundMoney(principal),
+    emi: roundMoney(emi),
+    total: roundMoney(total),
+    interest: roundMoney(interest),
+  };
 }
 
 function calculateCagr({ initialValue, finalValue, timePeriod }) {
@@ -234,7 +268,12 @@ function calculateCagr({ initialValue, finalValue, timePeriod }) {
   );
   const growth = requireFiniteResult(final - initial, 'Total growth');
 
-  return { initial, final, cagr, growth };
+  return {
+    initial: roundMoney(initial),
+    final: roundMoney(final),
+    cagr,
+    growth: roundMoney(growth),
+  };
 }
 
 function parseDate(value) {
@@ -396,11 +435,15 @@ function calculateInflation({ currentCost, annualRate, years }) {
   );
   const additional = requireFiniteResult(futureCost - cost, 'Additional amount');
 
-  return { currentCost: cost, futureCost, additional };
+  return {
+    currentCost: roundMoney(cost),
+    futureCost: roundMoney(futureCost),
+    additional: roundMoney(additional),
+  };
 }
 
 function formatCurrency(value) {
-  const number = requireFiniteResult(value, 'Amount');
+  const number = roundMoney(requireFiniteResult(value, 'Amount'));
   return `₹${number.toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -432,4 +475,5 @@ module.exports = {
   formatCurrency,
   formatPercent,
   parseNumber,
+  roundMoney,
 };

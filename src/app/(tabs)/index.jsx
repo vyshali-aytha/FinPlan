@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import FeatureCard from '../../components/FeatureCard';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/SectionTitle';
@@ -13,54 +13,57 @@ const overview = [
   { label: 'Active financial goals', value: '0' },
 ];
 
-const quickActions = [
-  {
-    title: 'Simple Interest',
-    description: 'Calculate interest on your principal.',
-    href: '/calculators/simple-interest',
-  },
-  {
-    title: 'Compound Interest',
-    description: 'Explore growth with compounding.',
-    href: '/tools',
-  },
-  {
-    title: 'SIP Calculator',
-    description: 'Plan regular investments.',
-    href: '/tools',
-  },
-  {
-    title: 'EMI Calculator',
-    description: 'Estimate loan instalments.',
-    href: '/tools',
-  },
+const planSummary = [
+  { label: 'Active goals', value: '0' },
+  { label: 'Upcoming payments', value: '0' },
+  { label: 'Calculations completed', value: '0' },
 ];
 
-const plannerShortcuts = [
+const exploreSections = [
   {
-    title: 'Portfolio Generation',
-    description: 'Create an allocation plan.',
-    href: '/planner',
+    title: 'Calculators',
+    description: 'Explore all financial calculators.',
+    icon: '▦',
+    href: '/tools',
   },
   {
-    title: 'Portfolio Breakdown',
-    description: 'Review projected values.',
+    title: 'Goals',
+    description: 'Plan purposes, retirement and savings.',
+    icon: '◎',
+    href: '/goals',
+  },
+  {
+    title: 'Investments',
+    description: 'Generate and review portfolio plans.',
+    icon: '↗',
     href: '/planner',
   },
   {
     title: 'Obligations',
-    description: 'Organize recurring commitments.',
+    description: 'Organize payments and commitments.',
+    icon: '◷',
     href: '/obligations',
   },
 ];
 
-const savedGoals = [];
+const recentActivity = [];
+const upcomingPayments = [];
+
+function EmptyState({ icon, title, copy }) {
+  return (
+    <View style={styles.emptyState}>
+      <Text style={styles.emptyIcon}>{icon}</Text>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text style={styles.emptyCopy}>{copy}</Text>
+    </View>
+  );
+}
 
 export default function HomeScreen() {
   const router = useRouter();
 
   return (
-    <Screen>
+    <Screen contentStyle={styles.tabContent}>
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <Text style={styles.brand}>FinPlan</Text>
@@ -85,71 +88,84 @@ export default function HomeScreen() {
       </View>
 
       <SectionTitle
-        title="Quick Actions"
-        subtitle="Start with a calculator for your next decision."
+        title="My Financial Plan"
+        subtitle="A summary of your planning activity."
+      />
+      <View style={styles.planCard}>
+        {planSummary.map((item) => (
+          <View key={item.label} style={styles.planMetric}>
+            <Text style={styles.planValue}>{item.value}</Text>
+            <Text style={styles.planLabel}>{item.label}</Text>
+          </View>
+        ))}
+      </View>
+
+      <SectionTitle
+        title="Explore FinPlan"
+        subtitle="Choose a section to continue planning."
       />
       <View style={styles.grid}>
-        {quickActions.map((action) => (
+        {exploreSections.map((section) => (
           <FeatureCard
-            key={action.title}
-            icon="↗"
-            title={action.title}
-            description={action.description}
-            onPress={() => router.navigate(action.href)}
+            key={section.title}
+            icon={section.icon}
+            title={section.title}
+            description={section.description}
+            onPress={() => router.navigate(section.href)}
             style={styles.gridCard}
           />
         ))}
       </View>
 
       <SectionTitle
-        title="Financial Goals"
-        subtitle="Keep every purpose and milestone in one place."
+        title="Recent Activity"
+        subtitle="Your latest calculations and planning actions."
       />
-      {savedGoals.length > 0 ? (
-        <View style={styles.goalsList}>
-          {savedGoals.map((goal) => (
-            <View key={goal.id} style={styles.goalCard}>
-              <Text style={styles.goalTitle}>{goal.title}</Text>
-              <Text style={styles.goalCopy}>{goal.description}</Text>
+      {recentActivity.length > 0 ? (
+        <View style={styles.activityList}>
+          {recentActivity.map((activity) => (
+            <View key={activity.id} style={styles.activityCard}>
+              <Text style={styles.activityTitle}>{activity.title}</Text>
+              <Text style={styles.activityCopy}>{activity.description}</Text>
             </View>
           ))}
         </View>
       ) : (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyIcon}>◎</Text>
-          <Text style={styles.emptyTitle}>No goals yet</Text>
-          <Text style={styles.emptyCopy}>
-            Your saved financial goals will appear here once they are added.
-          </Text>
-          <Pressable
-            onPress={() => router.navigate('/goals')}
-            style={({ pressed }) => [styles.emptyButton, pressed && styles.pressed]}>
-            <Text style={styles.emptyButtonText}>View Goals</Text>
-          </Pressable>
-        </View>
+        <EmptyState
+          icon="◌"
+          title="No recent activity"
+          copy="Completed calculations and planning actions will appear here."
+        />
       )}
 
       <SectionTitle
-        title="Planner Shortcuts"
-        subtitle="Move from assumptions to a clearer plan."
+        title="Upcoming Payments"
+        subtitle="Payments and commitments that need your attention."
       />
-      <View style={styles.grid}>
-        {plannerShortcuts.map((shortcut) => (
-          <FeatureCard
-            key={shortcut.title}
-            icon="→"
-            title={shortcut.title}
-            description={shortcut.description}
-            onPress={() => router.navigate(shortcut.href)}
-            style={styles.gridCard}
-          />
-        ))}
-      </View>
+      {upcomingPayments.length > 0 ? (
+        <View style={styles.activityList}>
+          {upcomingPayments.map((payment) => (
+            <View key={payment.id} style={styles.activityCard}>
+              <Text style={styles.activityTitle}>{payment.title}</Text>
+              <Text style={styles.activityCopy}>{payment.description}</Text>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <EmptyState
+          icon="◷"
+          title="No upcoming payments"
+          copy="Your scheduled obligations will appear here when they are added."
+        />
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  tabContent: {
+    paddingBottom: 96,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -208,6 +224,30 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     marginTop: 5,
   },
+  planCard: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 28,
+  },
+  planMetric: {
+    flex: 1,
+    paddingHorizontal: 8,
+  },
+  planValue: {
+    color: COLORS.primary,
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  planLabel: {
+    color: COLORS.textSecondary,
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 5,
+  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -218,10 +258,10 @@ const styles = StyleSheet.create({
     width: '48%',
     marginBottom: 12,
   },
-  goalsList: {
+  activityList: {
     marginBottom: 28,
   },
-  goalCard: {
+  activityCard: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -229,12 +269,12 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 10,
   },
-  goalTitle: {
+  activityTitle: {
     color: COLORS.text,
     fontSize: 15,
     fontWeight: '700',
   },
-  goalCopy: {
+  activityCopy: {
     color: COLORS.textSecondary,
     fontSize: 12,
     lineHeight: 18,
@@ -251,12 +291,12 @@ const styles = StyleSheet.create({
   },
   emptyIcon: {
     color: COLORS.primary,
-    fontSize: 30,
+    fontSize: 28,
     marginBottom: 8,
   },
   emptyTitle: {
     color: COLORS.text,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
   },
   emptyCopy: {
@@ -265,20 +305,5 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     textAlign: 'center',
     marginTop: 7,
-  },
-  emptyButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 10,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    marginTop: 16,
-  },
-  pressed: {
-    opacity: 0.75,
-  },
-  emptyButtonText: {
-    color: '#06201E',
-    fontSize: 13,
-    fontWeight: '800',
   },
 });

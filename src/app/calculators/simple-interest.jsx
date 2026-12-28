@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert } from 'react-native';
 import CalculatorActions from '../../components/calculator/CalculatorActions';
 import CalculatorField from '../../components/calculator/CalculatorField';
 import CalculatorFormCard from '../../components/calculator/CalculatorFormCard';
@@ -96,5 +96,3 @@ export default function SimpleInterestScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({});
