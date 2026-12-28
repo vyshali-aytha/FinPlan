@@ -165,6 +165,13 @@ function planningReducer(state, action) {
         ...state,
         schedules: [action.payload, ...state.schedules],
       };
+    case 'REMOVE_SCHEDULE':
+      return {
+        ...state,
+        schedules: state.schedules.filter(
+          (schedule) => schedule.id !== action.payload.id
+        ),
+      };
     case 'CLEAR_ALL':
       return {
         ...initialPlanningState,

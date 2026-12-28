@@ -237,7 +237,7 @@ export default function PurposeWishScreen() {
 
       <SectionTitle
         title="Your Purposes"
-        subtitle="Saved plans remain in memory until the app restarts."
+        subtitle="Saved plans are stored locally on this device with SQLite."
       />
       {purposeGoals.length === 0 ? (
         <View style={styles.emptyState}>

@@ -402,6 +402,10 @@ async function insertInvestmentSchedule(db, schedule) {
   );
 }
 
+async function deleteInvestmentSchedule(db, id) {
+  await db.runAsync('DELETE FROM investment_schedules WHERE id = ?', [id]);
+}
+
 async function getObligations(db) {
   const rows = await db.getAllAsync(
     'SELECT * FROM obligations ORDER BY next_due_date, created_at'
@@ -560,6 +564,7 @@ module.exports = {
   deletePortfolio,
   getInvestmentSchedules,
   insertInvestmentSchedule,
+  deleteInvestmentSchedule,
   getObligations,
   insertObligation,
   updateObligation,

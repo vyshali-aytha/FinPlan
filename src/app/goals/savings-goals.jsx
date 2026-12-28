@@ -166,8 +166,8 @@ export default function SavingsGoalsScreen() {
         subtitle="Create and track individual savings targets."
       />
       <CalculatorNote>
-        Goals are kept in memory until the app restarts. Target dates are entered
-        in YYYY-MM-DD format.
+        Goals are saved locally on this device with SQLite. Target dates are
+        entered in YYYY-MM-DD format.
       </CalculatorNote>
 
       <View style={styles.summaryCard}>

@@ -216,6 +216,7 @@ export default function PortfolioGenerationScreen() {
                 onChangeText={(value) =>
                   updateCategory(category.id, 'allocation', value)
                 }
+                style={styles.categoryInputsField}
               />
               <CalculatorField
                 label="Expected annual return (%)"
@@ -223,6 +224,7 @@ export default function PortfolioGenerationScreen() {
                 onChangeText={(value) =>
                   updateCategory(category.id, 'expectedReturn', value)
                 }
+                style={styles.categoryInputsField}
               />
             </View>
           </View>
@@ -291,7 +293,7 @@ export default function PortfolioGenerationScreen() {
 
       <SectionTitle
         title="Saved Portfolios"
-        subtitle="Portfolios remain in memory until the app restarts."
+        subtitle="Portfolios are saved locally on this device with SQLite."
       />
       {portfolios.length === 0 ? (
         <View style={styles.emptyState}>
@@ -361,6 +363,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     marginTop: 10,
+  },
+  categoryInputsField: {
+    flex: 1,
   },
   categoryResult: {
     backgroundColor: COLORS.surface,

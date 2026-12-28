@@ -19,6 +19,7 @@ import {
   clearAllData,
   clearCalculationHistory,
   deleteCalculationHistory,
+  deleteInvestmentSchedule,
   deleteObligation,
   deletePortfolio,
   deletePurposeGoal,
@@ -345,6 +346,15 @@ export function PlanningProvider({ children }) {
     [createId, db, runMutation]
   );
 
+  const removeSchedule = useCallback(
+    (id) =>
+      runMutation(async () => {
+        await deleteInvestmentSchedule(db, id);
+        dispatch({ type: 'REMOVE_SCHEDULE', payload: { id } });
+      }),
+    [db, runMutation]
+  );
+
   const addObligation = useCallback(
     (obligation) =>
       runMutation(async () => {
@@ -492,6 +502,7 @@ export function PlanningProvider({ children }) {
       updatePortfolio: updatePortfolioRecord,
       removePortfolio: removePortfolioRecord,
       addSchedule,
+      removeSchedule,
       addObligation,
       updateObligation: updateObligationRecord,
       removeObligation: removeObligationRecord,
@@ -523,6 +534,7 @@ export function PlanningProvider({ children }) {
       updatePortfolioRecord,
       removePortfolioRecord,
       addSchedule,
+      removeSchedule,
       addObligation,
       updateObligationRecord,
       removeObligationRecord,

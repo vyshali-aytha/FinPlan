@@ -13,6 +13,9 @@ const {
   generateInvestmentSchedule,
 } = require('../../utils/portfolio-calculators');
 const { formatCurrency } = require('../../utils/financial-calculators');
+const {
+  getSavedScheduleForm,
+} = require('../../utils/phase6c-utils');
 
 const frequencyOptions = [
   { label: 'Monthly', value: 'monthly' },
@@ -22,7 +25,7 @@ const frequencyOptions = [
 ];
 
 export default function InvestmentScheduleScreen() {
-  const { portfolios, addSchedule } = usePlanning();
+  const { portfolios, schedules, addSchedule, removeSchedule } = usePlanning();
   const [selectedId, setSelectedId] = useState(portfolios[0]?.id || null);
   const [categoryId, setCategoryId] = useState('portfolio');
   const [startDate, setStartDate] = useState(
@@ -30,6 +33,7 @@ export default function InvestmentScheduleScreen() {
   );
   const [frequency, setFrequency] = useState('monthly');
   const [scheduleResult, setScheduleResult] = useState(null);
+  const [mutationPending, setMutationPending] = useState(false);
 
   const selectedPortfolio = portfolios.find(
     (portfolio) => portfolio.id === selectedId
@@ -43,6 +47,39 @@ export default function InvestmentScheduleScreen() {
         })),
       ]
     : [{ label: 'Entire portfolio', value: 'portfolio' }];
+
+  const selectSavedSchedule = (schedule) => {
+    const form = getSavedScheduleForm(schedule);
+    setSelectedId(form.portfolioId);
+    setCategoryId(form.categoryId);
+    setStartDate(form.startDate);
+    setFrequency(form.frequency);
+    setScheduleResult(null);
+  };
+
+  const deleteSavedSchedule = (schedule) => {
+    Alert.alert(
+      'Delete saved schedule',
+      'Remove this saved schedule configuration?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setMutationPending(true);
+            try {
+              await removeSchedule(schedule.id);
+            } catch (error) {
+              Alert.alert('Delete failed', error.message);
+            } finally {
+              setMutationPending(false);
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const calculate = async () => {
     try {
@@ -158,6 +195,49 @@ export default function InvestmentScheduleScreen() {
             <Text style={styles.calculateText}>View Schedule</Text>
           </Pressable>
         </>
+      )}
+
+      <SectionTitle
+        title="Saved Schedules"
+        subtitle="Select a saved configuration to reuse it."
+      />
+      {schedules.length === 0 ? (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyTitle}>No saved schedules</Text>
+          <Text style={styles.emptyCopy}>
+            Schedule configurations will appear here after they are created.
+          </Text>
+        </View>
+      ) : (
+        schedules.map((schedule) => {
+          const portfolio = portfolios.find(
+            (item) => item.id === schedule.portfolioId
+          );
+          return (
+            <View key={schedule.id} style={styles.savedScheduleCard}>
+              <Text style={styles.savedScheduleTitle}>
+                {portfolio?.name || 'Saved portfolio'}
+              </Text>
+              <Text style={styles.savedScheduleCopy}>
+                {schedule.frequency} · {schedule.startDate} ·{' '}
+                {formatCurrency(schedule.investmentAmount)}
+              </Text>
+              <View style={styles.savedScheduleActions}>
+                <Pressable
+                  onPress={() => selectSavedSchedule(schedule)}
+                  style={styles.savedScheduleButton}>
+                  <Text style={styles.savedScheduleAction}>Use schedule</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => deleteSavedSchedule(schedule)}
+                  disabled={mutationPending}
+                  style={styles.savedScheduleButton}>
+                  <Text style={styles.savedScheduleDelete}>Delete</Text>
+                </Pressable>
+              </View>
+            </View>
+          );
+        })
       )}
 
       {scheduleResult && (
@@ -319,5 +399,46 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     textAlign: 'right',
+  },
+  savedScheduleCard: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderRadius: 15,
+    padding: 15,
+    marginBottom: 12,
+  },
+  savedScheduleTitle: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  savedScheduleCopy: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 5,
+  },
+  savedScheduleActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
+  },
+  savedScheduleButton: {
+    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderRadius: 9,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  savedScheduleAction: {
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  savedScheduleDelete: {
+    color: COLORS.danger,
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

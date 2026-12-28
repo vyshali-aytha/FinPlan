@@ -4,6 +4,9 @@ import Screen from '../components/Screen';
 import SectionTitle from '../components/SectionTitle';
 import { usePlanning } from '../context/PlanningContext';
 import { COLORS } from '../constants/colors';
+const {
+  formatHistoryPayload,
+} = require('../utils/history-format');
 
 export default function CalculationHistoryScreen() {
   const {
@@ -81,15 +84,25 @@ export default function CalculationHistoryScreen() {
           </Text>
         </View>
       ) : (
-        calculationHistory.map((entry) => (
+        calculationHistory.map((entry) => {
+          const formatted = formatHistoryPayload(entry);
+          return (
           <View key={entry.id} style={styles.historyCard}>
-            <Text style={styles.type}>{entry.calculatorType}</Text>
-            {entry.mode ? (
-              <Text style={styles.mode}>{entry.mode}</Text>
+            <Text style={styles.type}>{formatted.calculatorType}</Text>
+            {formatted.mode ? (
+              <Text style={styles.mode}>{formatted.mode}</Text>
             ) : null}
             <Text style={styles.date}>
-              {new Date(entry.calculatedAt).toLocaleString()}
+              {formatted.calculatedAt
+                ? new Date(formatted.calculatedAt).toLocaleString()
+                : 'Date unavailable'}
             </Text>
+            {formatted.resultRows.slice(0, 3).map((row) => (
+              <View key={row.label} style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>{row.label}</Text>
+                <Text style={styles.summaryValue}>{row.value}</Text>
+              </View>
+            ))}
             <View style={styles.cardActions}>
               <Pressable
                 onPress={() =>
@@ -107,19 +120,29 @@ export default function CalculationHistoryScreen() {
               </Pressable>
             </View>
           </View>
-        ))
+          );
+        })
       )}
 
       {selectedEntry && (
         <View style={styles.detailsCard}>
-          <Text style={styles.detailsTitle}>Inputs</Text>
-          <Text style={styles.detailsText}>
-            {JSON.stringify(selectedEntry.inputs, null, 2)}
-          </Text>
-          <Text style={styles.detailsTitle}>Results</Text>
-          <Text style={styles.detailsText}>
-            {JSON.stringify(selectedEntry.result, null, 2)}
-          </Text>
+          {formatHistoryPayload(selectedEntry).inputRows.map((row) => (
+            <View key={row.label} style={styles.detailRow}>
+              <Text style={styles.detailLabel}>{row.label}</Text>
+              <Text style={styles.detailValue}>{row.value}</Text>
+            </View>
+          ))}
+          {formatHistoryPayload(selectedEntry).resultRows.map((row) => (
+            <View key={row.label} style={styles.detailRow}>
+              <Text style={styles.detailLabel}>{row.label}</Text>
+              <Text style={styles.detailValue}>{row.value}</Text>
+            </View>
+          ))}
+          {!formatHistoryPayload(selectedEntry).hasDetails && (
+            <Text style={styles.detailsText}>
+              Saved details are unavailable for this older record.
+            </Text>
+          )}
         </View>
       )}
     </Screen>
@@ -225,5 +248,37 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 17,
     marginTop: 5,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginTop: 8,
+  },
+  summaryLabel: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+  },
+  summaryValue: {
+    color: COLORS.text,
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'right',
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginTop: 8,
+  },
+  detailLabel: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+  },
+  detailValue: {
+    color: COLORS.text,
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'right',
   },
 });

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import CalculatorNote from '../components/calculator/CalculatorNote';
 import Screen from '../components/Screen';
@@ -15,9 +15,12 @@ export default function SettingsScreen() {
     clearHistory,
     clearAll,
   } = usePlanning();
+  const [settingsError, setSettingsError] = useState(null);
 
   useEffect(() => {
-    refreshDatabaseInfo().catch(() => {});
+    refreshDatabaseInfo().catch((error) => {
+      setSettingsError(error.message);
+    });
   }, [refreshDatabaseInfo]);
 
   const confirmClearHistory = () => {
@@ -125,7 +128,13 @@ export default function SettingsScreen() {
           Savings goals: {counts.savings_goals ?? 0}
         </Text>
         <Text style={styles.infoText}>
+          Retirement plans: {counts.retirement_plans ?? 0}
+        </Text>
+        <Text style={styles.infoText}>
           Portfolios: {counts.portfolios ?? 0}
+        </Text>
+        <Text style={styles.infoText}>
+          Investment schedules: {counts.investment_schedules ?? 0}
         </Text>
         <Text style={styles.infoText}>
           Obligations: {counts.obligations ?? 0}
@@ -133,6 +142,9 @@ export default function SettingsScreen() {
         <Text style={styles.infoText}>
           Calculation history: {counts.calculation_history ?? 0}
         </Text>
+        {settingsError ? (
+          <Text style={styles.errorText}>{settingsError}</Text>
+        ) : null}
       </View>
 
       <View style={styles.actionCard}>
@@ -177,6 +189,12 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontSize: 12,
     lineHeight: 19,
+  },
+  errorText: {
+    color: COLORS.danger,
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 8,
   },
   actionCard: {
     backgroundColor: COLORS.surface,

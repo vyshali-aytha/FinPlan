@@ -250,9 +250,14 @@ test('retirement and schedule repositories persist assumptions', async () => {
 
   const retirement = await repositories.getRetirementPlan(db);
   const schedules = await repositories.getInvestmentSchedules(db);
+  const info = await repositories.getDatabaseInfo(db);
   assert.equal(retirement.retirementAge, 60);
   assert.equal(retirement.result.requiredCorpus, 123456);
   assert.equal(schedules[0].frequency, 'monthly');
+  assert.equal(info.counts.retirement_plans, 1);
+  assert.equal(info.counts.investment_schedules, 1);
+  await repositories.deleteInvestmentSchedule(db, schedules[0].id);
+  assert.equal((await repositories.getInvestmentSchedules(db)).length, 0);
   db.close();
 });
 

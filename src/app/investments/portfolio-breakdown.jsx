@@ -13,6 +13,9 @@ const {
   calculatePortfolioTaxBreakdown,
 } = require('../../utils/portfolio-calculators');
 const { formatCurrency } = require('../../utils/financial-calculators');
+const {
+  validateTaxRate,
+} = require('../../utils/phase6c-utils');
 
 const taxOptions = [
   { label: 'STCG', value: 'STCG' },
@@ -55,11 +58,20 @@ export default function PortfolioBreakdownScreen() {
       const portfolio = portfolios.find((item) => item.id === selectedId);
       if (!portfolio) throw new Error('Select a portfolio.');
 
-      const categories = portfolio.categories.map((category) => ({
-        ...category,
-        taxType: taxSettings[category.id]?.taxType || category.taxType,
-        taxRate: Number(taxSettings[category.id]?.taxRate ?? category.taxRate),
-      }));
+      const categories = portfolio.categories.map((category) => {
+        const setting = taxSettings[category.id] || {
+          taxType: category.taxType,
+          taxRate: String(category.taxRate),
+        };
+        if (setting.taxType !== 'No tax estimate') {
+          const taxRate = validateTaxRate(
+            setting.taxRate,
+            category.label
+          );
+          return { ...category, taxType: setting.taxType, taxRate };
+        }
+        return { ...category, taxType: setting.taxType, taxRate: 0 };
+      });
       const result = calculatePortfolioTaxBreakdown({
         ...portfolio,
         categories,

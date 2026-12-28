@@ -10,9 +10,10 @@ export default function CalculatorField({
   autoCapitalize = 'none',
   multiline = false,
   numberOfLines = 1,
+  style,
 }) {
   return (
-    <View style={styles.field}>
+    <View style={[styles.field, style]}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         value={value}

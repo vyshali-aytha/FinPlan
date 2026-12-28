@@ -89,6 +89,24 @@ test('portfolios can be added, updated and deleted', () => {
       durationMonths: 120,
     },
   });
+
+  test('saved schedules can be added and removed', () => {
+    const added = planningReducer(initialPlanningState, {
+      type: 'ADD_SCHEDULE',
+      payload: {
+        id: 'schedule-1',
+        portfolioId: 'portfolio-1',
+        frequency: 'monthly',
+      },
+    });
+    const removed = planningReducer(added, {
+      type: 'REMOVE_SCHEDULE',
+      payload: { id: 'schedule-1' },
+    });
+
+    assert.equal(added.schedules.length, 1);
+    assert.equal(removed.schedules.length, 0);
+  });
   const updated = planningReducer(added, {
     type: 'UPDATE_PORTFOLIO',
     payload: {
